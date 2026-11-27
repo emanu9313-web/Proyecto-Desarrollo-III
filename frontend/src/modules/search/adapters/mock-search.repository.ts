@@ -1,3 +1,7 @@
+/**
+ * ADAPTADOR MOCK de búsqueda: filtra los productos del catálogo mock cuyo
+ * nombre, categoría o descripción contienen el término (sin distinguir mayúsculas).
+ */
 import { catalogRepository } from '../../catalog/adapters/mock-catalog.repository';
 import { SearchRepository } from '../ports/search.repository';
 

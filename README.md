@@ -49,6 +49,7 @@ Consulta `.env.example`. No guardes secretos reales en GitHub. `JWT_SECRET` debe
 
 ## Documentación SDD
 
+- [**Guía para entender el proyecto**](docs/GUIA-DEL-PROYECTO.md): arquitectura, flujo de una petición, orden de lectura del código y cómo agregar un servicio
 - [Constitución](specs/00-constitution.md)
 - [Especificación de autenticación](specs/01-auth-service/spec.md)
 - [Plan de autenticación](specs/01-auth-service/plan.md)

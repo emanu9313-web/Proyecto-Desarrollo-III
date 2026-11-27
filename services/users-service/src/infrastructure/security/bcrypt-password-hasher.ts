@@ -1,3 +1,10 @@
+/**
+ * INFRAESTRUCTURA — Adaptador del puerto PasswordHasher con bcrypt.
+ *
+ * bcrypt cifra la contraseña de forma irreversible y con "sal" aleatoria.
+ * BCRYPT_ROUNDS (por defecto 12) controla cuánto cuesta calcular cada hash:
+ * más rondas = más seguro frente a ataques de fuerza bruta, pero más lento.
+ */
 import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PasswordHasher } from '../../application/ports/auth.ports';

@@ -1,3 +1,11 @@
+/**
+ * PUNTO DE ENTRADA del frontend (React + Vite).
+ *
+ * Monta la aplicación en el <div id="root"> de index.html, envuelta en:
+ *   BrowserRouter → navegación por URL (react-router).
+ *   AuthProvider  → sesión del usuario (quién está conectado).
+ *   CartProvider  → carrito compartido por todas las pantallas.
+ */
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

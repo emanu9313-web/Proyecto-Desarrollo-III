@@ -1,3 +1,10 @@
+/**
+ * CAPA DE APLICACIÓN — Caso de uso "Obtener el usuario actual" (GET /auth/me).
+ *
+ * Recibe el id que venía dentro del JWT y devuelve los datos públicos del
+ * usuario. El frontend lo usa al recargar la página para saber quién está
+ * conectado. Si el usuario ya no existe o fue desactivado, se rechaza.
+ */
 import { InvalidCredentialsError } from '../../domain/errors/auth.errors';
 import { toPublicUser } from '../../domain/entities/user.entity';
 import { USER_REPOSITORY, UserRepository } from '../ports/auth.ports';

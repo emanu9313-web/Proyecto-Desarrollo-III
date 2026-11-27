@@ -1,3 +1,12 @@
+/**
+ * INFRAESTRUCTURA — Filtro global de excepciones.
+ *
+ * Convierte cualquier error en una respuesta JSON consistente:
+ *   InvalidEmailDomainError → 400 { code: 'INVALID_EMAIL_DOMAIN' }
+ *   InvalidCredentialsError → 401 { code: 'INVALID_CREDENTIALS' }
+ *   HttpException de NestJS → se respeta su código (400, 401, 429…)
+ *   Cualquier otro error    → 500 genérico (sin detalles internos, por seguridad)
+ */
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { InvalidCredentialsError, InvalidEmailDomainError } from '../../domain/errors/auth.errors';

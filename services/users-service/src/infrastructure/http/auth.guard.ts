@@ -1,3 +1,11 @@
+/**
+ * INFRAESTRUCTURA — Guard de autenticación del users-service.
+ *
+ * Protege rutas como GET /auth/me: exige la cabecera
+ *     Authorization: Bearer <token>
+ * verifica el token con el puerto TokenService y, si es válido, guarda su
+ * contenido ({ sub, role }) en request.auth para que el controlador lo use.
+ */
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { TokenService, TOKEN_SERVICE } from '../../application/ports/auth.ports';
 import { Inject } from '@nestjs/common';

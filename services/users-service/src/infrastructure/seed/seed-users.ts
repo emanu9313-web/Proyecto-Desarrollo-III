@@ -1,3 +1,10 @@
+/**
+ * INFRAESTRUCTURA — Datos semilla (seed) para desarrollo.
+ *
+ * Al arrancar el servicio crea tres cuentas de prueba (una por rol) con la
+ * contraseña Univalle2026*. Es idempotente: si la cuenta ya existe, la salta.
+ * NO se ejecuta cuando NODE_ENV=production.
+ */
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Email } from '../../domain/value-objects/email.vo';
 import { User, UserRole } from '../../domain/entities/user.entity';
@@ -19,6 +26,7 @@ export class SeedUsers implements OnApplicationBootstrap {
     @Inject(PASSWORD_HASHER) private readonly passwords: PasswordHasher,
   ) {}
 
+  /** NestJS llama este método automáticamente cuando la aplicación termina de arrancar. */
   async onApplicationBootstrap() {
     if (process.env.NODE_ENV === 'production') return;
     const passwordHash = await this.passwords.hash('Univalle2026*');

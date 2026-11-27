@@ -1,3 +1,10 @@
+/**
+ * INFRAESTRUCTURA — Esquema de MongoDB (Mongoose) para la colección "users".
+ *
+ * Es la forma en que el usuario se GUARDA en la base de datos. Es distinto de
+ * la entidad de dominio User: el repositorio traduce entre ambos.
+ * timestamps: true agrega createdAt y updatedAt automáticamente.
+ */
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
@@ -13,4 +20,5 @@ export class UserRecord {
 }
 
 export const UserSchema = SchemaFactory.createForClass(UserRecord);
+// Índice único: no puede haber dos cuentas con el mismo correo, y las búsquedas por correo son rápidas.
 UserSchema.index({ email: 1 }, { unique: true });

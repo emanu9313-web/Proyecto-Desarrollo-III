@@ -1,5 +1,10 @@
+/**
+ * Muestra la foto de un producto desde /public/campus/<nombre>.jpg.
+ * Si el producto no tiene foto asignada, muestra su emoji como respaldo.
+ */
 import type { Product } from './ports/catalog.repository';
 
+// Relación id del producto → nombre del archivo de imagen en public/campus/.
 const productImages: Record<string, string> = {
   '1': 'sudadera',
   '2': 'termo',

@@ -1,3 +1,20 @@
+/**
+ * APLICACIÓN PRINCIPAL del frontend: rutas, layout y todas las pantallas de la tienda.
+ *
+ * Rutas (todas, excepto /login, exigen sesión iniciada):
+ *   /login          → LoginPage        (conectada al backend real)
+ *   /               → HomePage         (portada + catálogo filtrable)
+ *   /buscar?q=...   → SearchPage       (resultados de búsqueda)
+ *   /recomendados   → RecommendedPage  (productos mejor valorados)
+ *   /producto/:id   → ProductPage      (detalle de un producto)
+ *   /carrito        → CartPage
+ *   /pedidos        → OrdersPage
+ *   /pago           → PaymentPage      (checkout simulado, sin cobros)
+ *
+ * Las pantallas obtienen los datos a través de los "repositorios" de
+ * src/modules/* (puertos + adaptadores). Hoy esos adaptadores son mocks;
+ * conectar el backend real consiste en cambiar el adaptador, no la pantalla.
+ */
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from './AuthContext';
@@ -12,8 +29,10 @@ import { ProductPhoto } from '../modules/catalog/ProductPhoto';
 import './styles.css';
 import './campus.css';
 
+/** Formatea un número como pesos colombianos, p. ej. 89000 → "$ 89.000". */
 const money = (value: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
 
+/** Deja pasar solo a usuarios con sesión; si no hay sesión, redirige a /login recordando a dónde quería ir. */
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -21,6 +40,11 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   return user ? children : <Navigate to="/login" replace state={{ from: location }} />;
 }
 
+/**
+ * Cabecera fija: logo, menú, buscador, enlaces a pedidos/carrito y usuario conectado.
+ * Mide su propia altura y la publica en la variable CSS --shop-header-height
+ * para que el resto del diseño se acomode debajo de ella.
+ */
 function Header() {
   const { user, signOut } = useAuth();
   const cart = useCart();
@@ -63,10 +87,12 @@ function Header() {
   </>;
 }
 
+/** Pie de página con enlaces informativos. */
 function Footer() {
   return <footer className="site-footer"><div className="footer-main"><div><Link to="/" className="brand footer-brand"><span className="brand-mark">u</span><span>univalle<span className="brand-light">shop</span><small>TIENDA UNIVERSITARIA</small></span></Link><p>Lo que somos, también se lleva puesto.</p></div><div><strong>Explora</strong><Link to="/">Tienda</Link><Link to="/recomendados">Recomendados</Link><Link to="/pedidos">Mis pedidos</Link></div><div><strong>Comunidad</strong><span>Estudiantes</span><span>Docentes</span><span>Administrativos</span></div><div><strong>¿Necesitas ayuda?</strong><span>Preguntas frecuentes</span><span>Envíos y devoluciones</span><span>Contáctanos</span></div></div><div className="footer-bottom"><span>© 2026 Univalle Shop · Proyecto académico</span><span>Hecho con orgullo universitario <b>♥</b></span></div></footer>;
 }
 
+/** Tarjeta de un producto en una cuadrícula: foto, categoría, nombre, precio y botón "+" para agregar al carrito. */
 function ProductCard({ product }: { product: Product }) {
   const cart = useCart();
   const quantity = cart.items.find((line) => line.product.id === product.id)?.quantity ?? 0;
@@ -99,10 +125,12 @@ function ProductCard({ product }: { product: Product }) {
   );
 }
 
+/** Cuadrícula de tarjetas de producto. */
 function ProductGrid({ items }: { items: Product[] }) {
   return <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>;
 }
 
+/** Portada de la página de inicio: mensaje principal y carrusel de productos destacados con efecto de inclinación al mover el mouse. */
 function CampusCover({ products }: { products: Product[] }) {
   const [slide, setSlide] = useState(0);
   const index = products.length ? slide % products.length : 0;
@@ -158,6 +186,10 @@ function CampusCover({ products }: { products: Product[] }) {
   );
 }
 
+/**
+ * Página de inicio: portada + catálogo completo.
+ * El filtro de categoría se guarda en la URL (?categoria=Ropa) para que se pueda compartir el enlace.
+ */
 function HomePage() {
   const [items, setItems] = useState<Product[]>([]);
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -206,6 +238,12 @@ function HomePage() {
   );
 }
 
+/**
+ * Pantalla de inicio de sesión.
+ * Valida primero en el navegador que el correo sea @correounivalle.edu.co y luego
+ * llama a signIn (backend real). Muestra un mensaje distinto según el error:
+ * 401 credenciales, 400 dominio inválido, otro → problema de conexión.
+ */
 function LoginPage() {
   const { signIn, user, loading } = useAuth();
   const navigate = useNavigate();
@@ -247,10 +285,12 @@ function LoginPage() {
   </form></div></div></main>;
 }
 
+/** Plantilla reutilizable para listados (búsqueda y recomendados): migas de pan, título y cuadrícula. */
 function ListingPage({ title, kicker, items }: { title: string; kicker: string; items: Product[] }) {
   return <main className="listing-page wrap"><div className="breadcrumbs"><Link to="/">Inicio</Link><span>/</span><span>{title}</span></div><div className="listing-head"><div><div className="eyebrow">{kicker}</div><h1>{title}</h1><p>Encuentra algo que te acompañe durante el semestre.</p></div><span className="listing-count">{items.length} productos</span></div><ProductGrid items={items} /></main>;
 }
 
+/** Resultados de búsqueda: lee el término de la URL (?q=) y consulta el repositorio de búsqueda (mock). */
 function SearchPage() {
   const [params] = useSearchParams();
   const term = params.get('q')?.trim() ?? '';
@@ -259,12 +299,14 @@ function SearchPage() {
   return <ListingPage title={term ? `Resultados para “${term}”` : 'Toda la tienda'} kicker="ENCUENTRA TU PRÓXIMO FAVORITO" items={items} />;
 }
 
+/** Productos recomendados (mock: ordenados por valoración). */
 function RecommendedPage() {
   const [items, setItems] = useState<Product[]>([]);
   useEffect(() => { void recommendationsRepository.list().then(setItems); }, []);
   return <ListingPage title="Favoritos de la comunidad" kicker="RECOMENDADOS PARA TI" items={items} />;
 }
 
+/** Detalle de un producto: foto, precio, descripción, valoración y botón para agregar al carrito. */
 function ProductPage() {
   const { id = '' } = useParams();
   const cart = useCart();
@@ -301,12 +343,14 @@ function ProductPage() {
   );
 }
 
+/** Carrito: lista de productos, subtotal y botón para continuar al checkout. */
 function CartPage() {
   const cart = useCart();
   if (!cart.items.length) return <main className="empty-state wrap"><span>🛍️</span><div className="eyebrow">TU SELECCIÓN</div><h1>Tu carrito está <em>empezando.</em></h1><p>Cuando encuentres algo para ti, aquí lo tendrás listo.</p><Link className="button button-red" to="/">Explorar la tienda <span>↗</span></Link></main>;
   return <main className="listing-page wrap"><div className="breadcrumbs"><Link to="/">Inicio</Link><span>/</span><span>Carrito</span></div><div className="listing-head"><div><div className="eyebrow">TU SELECCIÓN</div><h1>Tu carrito</h1></div><span className="listing-count">{cart.count} productos</span></div><div className="cart-layout"><div className="cart-lines">{cart.items.map(({ product, quantity }) => <article className="cart-line" key={product.id}><div className="cart-thumb"><ProductPhoto product={product} /></div><div className="cart-product"><span>{product.category}</span><b>{product.name}</b><small>Cantidad: {quantity}</small></div><b className="cart-line-price">{money(product.price * quantity)}</b><button className="remove-item" onClick={() => cart.remove(product.id)}>Quitar</button></article>)}</div><aside className="cart-summary"><div className="eyebrow">RESUMEN DEL PEDIDO</div><p><span>Subtotal</span><b>{money(cart.subtotal)}</b></p><p><span>Envío</span><b>Se calcula después</b></p><hr /><p className="checkout-total"><span>Total estimado</span><b>{money(cart.subtotal)}</b></p><Link className="button button-red" to="/pago">Continuar al checkout <span>↗</span></Link><Link className="continue-shopping" to="/">Seguir explorando</Link></aside></div></main>;
 }
 
+/** Historial de pedidos (mock: siempre vacío por ahora). */
 function OrdersPage() {
   const [orders, setOrders] = useState<Awaited<ReturnType<typeof ordersRepository.list>>>([]);
   useEffect(() => { void ordersRepository.list().then(setOrders); }, []);
@@ -314,6 +358,7 @@ function OrdersPage() {
   return <main className="empty-state wrap"><span>📦</span><div className="eyebrow">TODO EN UN MISMO LUGAR</div><h1>Tus pedidos, <em>sin perderles la pista.</em></h1><p>Aún no tienes pedidos. Cuando hagas tu primera compra, la encontrarás aquí.</p><Link className="button button-red" to="/">Encuentra tu favorito <span>↗</span></Link></main>;
 }
 
+/** Checkout de prueba: pide datos de entrega, "procesa" el pago simulado y vacía el carrito. No hay cobros reales. */
 function PaymentPage() {
   const cart = useCart();
   const [complete, setComplete] = useState(false);
@@ -321,6 +366,12 @@ function PaymentPage() {
   return <main className="checkout-page wrap"><div className="breadcrumbs"><Link to="/">Inicio</Link><span>/</span><Link to="/carrito">Carrito</Link><span>/</span><span>Pago</span></div><div className="checkout-head"><div className="eyebrow">ÚLTIMO PASO</div><h1>Checkout <em>de prueba.</em></h1><p>Esta es una simulación académica. No se realizará ningún cobro.</p></div><form className="checkout-card" onSubmit={async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); await paymentRepository.checkout({ fullName: String(form.get('fullName')), email: String(form.get('email')), address: String(form.get('address')), deliveryMethod: String(form.get('deliveryMethod')) }); setComplete(true); cart.clear(); }}><div><h2>Datos de entrega</h2><label>Nombre completo<input name="fullName" required placeholder="Tu nombre" /></label><label>Correo institucional<input name="email" required type="email" placeholder="nombre@correounivalle.edu.co" /></label><label>Dirección de entrega<input name="address" required placeholder="Dirección" /></label><label>Método de entrega<select name="deliveryMethod"><option>Recoger en campus</option><option>Envío local simulado</option></select></label></div><aside><h2>Resumen de prueba</h2><p><span>Productos ({cart.count})</span><b>{money(cart.subtotal)}</b></p><p><span>Envío</span><b>—</b></p><hr /><p className="checkout-total"><span>Total</span><b>{money(cart.subtotal)}</b></p><button className="button button-red">Finalizar pedido simulado <span>↗</span></button><small>Sin pasarela de pago · Sin cobros reales</small></aside></form></main>;
 }
 
+/**
+ * Estructura general y definición de rutas.
+ * - Vuelve al inicio de la página cada vez que cambia la ruta.
+ * - Oculta la cabecera en /login.
+ * - Todas las rutas excepto /login pasan por ProtectedRoute.
+ */
 function Layout() {
   const location = useLocation();
   useEffect(() => {

@@ -1,3 +1,7 @@
+/**
+ * ADAPTADOR MOCK del catálogo: 8 productos de ejemplo definidos en el código.
+ * Simula la API con métodos async para que el cambio al backend real sea transparente.
+ */
 import { CatalogRepository, Product } from '../ports/catalog.repository';
 
 const products: Product[] = [
@@ -16,4 +20,5 @@ export class MockCatalogRepository implements CatalogRepository {
   async getById(id: string): Promise<Product | null> { return products.find((product) => product.id === id) ?? null; }
 }
 
+// Instancia única que usan las pantallas. Para conectar el backend, cambiar esta línea por el adaptador HTTP.
 export const catalogRepository: CatalogRepository = new MockCatalogRepository();

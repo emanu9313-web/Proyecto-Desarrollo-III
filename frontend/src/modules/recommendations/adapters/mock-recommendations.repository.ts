@@ -1,3 +1,7 @@
+/**
+ * ADAPTADOR MOCK de recomendaciones: devuelve todo el catálogo ordenado de
+ * mayor a menor valoración (rating).
+ */
 import { catalogRepository } from '../../catalog/adapters/mock-catalog.repository';
 import { RecommendationsRepository } from '../ports/recommendations.repository';
 

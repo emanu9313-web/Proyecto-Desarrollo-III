@@ -1,3 +1,12 @@
+/**
+ * CONTEXTO DEL CARRITO.
+ *
+ * Mantiene los productos agregados y expone, con el hook useCart:
+ * items, count (unidades totales), subtotal, add(), remove() y clear().
+ * Usa el adaptador en memoria MemoryCartRepository: el carrito se pierde al
+ * recargar la página. Cuando exista orders-service, bastará con un adaptador
+ * HTTP que implemente el mismo puerto CartRepository.
+ */
 import { createContext, ReactNode, useContext, useMemo, useState } from 'react';
 import { Product } from '../modules/catalog/ports/catalog.repository';
 import { CartLine } from '../modules/cart/ports/cart.repository';

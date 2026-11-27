@@ -1,3 +1,8 @@
+/**
+ * ADAPTADOR EN MEMORIA del carrito. Cada operación devuelve un arreglo NUEVO
+ * (no modifica el anterior) para que React detecte el cambio y vuelva a pintar.
+ * Si el producto ya está en el carrito, add() solo aumenta su cantidad.
+ */
 import { Product } from '../../catalog/ports/catalog.repository';
 import { CartLine, CartRepository } from '../ports/cart.repository';
 
