@@ -33,7 +33,16 @@ Gestionar el carrito de cada usuario, el proceso de compra (checkout) y el histo
 | `deliveryMethod` | `PICKUP_ON_CAMPUS` (único valor en esta entrega). |
 | `Money` (VO) | Entero mayor que 0, COP (copia propia del servicio). |
 
-Errores de dominio (código → HTTP): `EMPTY_CART` 409, `CART_LIMIT_EXCEEDED` 409, `PRODUCT_NOT_FOUND` 404, `PRODUCT_UNAVAILABLE` 409, `INSUFFICIENT_STOCK` 409, `ORDER_NOT_FOUND` 404, `INVALID_ORDER_STATE` 409, `ORDER_NOT_PAYABLE` 409, `ORDER_ALREADY_PAID` 409, `CATALOG_UNAVAILABLE` 503, `VALIDATION_ERROR` 400.
+Errores de dominio (código → HTTP): `EMPTY_CART` 409, `CART_LIMIT_EXCEEDED` 409, `CART_ITEM_NOT_FOUND` 404, `PRODUCT_NOT_FOUND` 404, `PRODUCT_UNAVAILABLE` 409, `INSUFFICIENT_STOCK` 409, `ORDER_NOT_FOUND` 404, `INVALID_ORDER_STATE` 409, `ORDER_NOT_PAYABLE` 409, `ORDER_ALREADY_PAID` 409, `CATALOG_UNAVAILABLE` 503, `VALIDATION_ERROR` 400.
+
+Reglas precisadas durante la Fase 4:
+
+- Agregar un producto que ya está en el carrito suma las cantidades y **se limita a 10** (no es error); el stock se revisa contra la cantidad resultante.
+- Cambiar la cantidad (`PATCH`) de un producto que no está en el carrito responde `404 CART_ITEM_NOT_FOUND`; si el producto ya no está activo en Catálogo, `409 PRODUCT_UNAVAILABLE`.
+- Quitar un ítem y vaciar el carrito son idempotentes.
+- `GET /orders/cart` devuelve `{ items, itemCount, total, updatedAt }`; `itemCount` es la suma de unidades (para el contador de la navbar).
+- En el checkout, el pedido se arma y valida **antes** de reservar inventario; si el pedido ya se guardó pero falla el vaciado del carrito, el pedido sigue siendo válido y se devuelve.
+- Notas del pedido: máximo 500 caracteres.
 
 ## Criterios de aceptación
 
