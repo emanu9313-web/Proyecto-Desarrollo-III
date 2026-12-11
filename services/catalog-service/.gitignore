@@ -1,0 +1,6 @@
+# Imágenes subidas en desarrollo local (en Docker viven en el volumen catalog-uploads)
+uploads/
+# Variables locales del servicio (copiar desde .env.example)
+.env
+dist/
+coverage/

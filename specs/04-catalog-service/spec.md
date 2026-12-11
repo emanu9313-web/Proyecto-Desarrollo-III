@@ -33,7 +33,13 @@ Gestionar los productos de la tienda: descripciones, imágenes, categorías e in
 | `Stock` (VO) | Entero mayor o igual a 0. Métodos `increase(n)` y `decrease(n)`; `decrease` lanza `InsufficientStockError` si no alcanza. |
 | `InventoryReservation` | `reservationId`, `items[{ productId, quantity }]`, `status: RESERVED \| RELEASED`, `createdAt`. |
 
-Errores de dominio (código → HTTP): `PRODUCT_NOT_FOUND` 404, `CATEGORY_NOT_FOUND` 404, `DUPLICATE_SKU` 409, `DUPLICATE_CATEGORY` 409, `INSUFFICIENT_STOCK` 409, `PRODUCT_UNAVAILABLE` 409, `TOO_MANY_IMAGES` 409, `UNSUPPORTED_IMAGE_TYPE` 415, `IMAGE_TOO_LARGE` 413, `VALIDATION_ERROR` 400.
+Errores de dominio (código → HTTP): `PRODUCT_NOT_FOUND` 404, `CATEGORY_NOT_FOUND` 404, `DUPLICATE_SKU` 409, `DUPLICATE_CATEGORY` 409, `INSUFFICIENT_STOCK` 409, `PRODUCT_UNAVAILABLE` 409, `TOO_MANY_IMAGES` 409, `RESERVATION_RELEASED` 409, `UNSUPPORTED_IMAGE_TYPE` 415, `IMAGE_TOO_LARGE` 413, `VALIDATION_ERROR` 400.
+
+Reglas de reserva precisadas durante la Fase 2:
+
+- Reservar con un `reservationId` que ya fue liberado responde `409 RESERVATION_RELEASED` (no se reutiliza una reserva cerrada).
+- Liberar un `reservationId` que nunca se reservó responde `200 RELEASED` sin tocar el stock, para que la compensación de Pedidos siempre se pueda reintentar.
+- Dos categorías no pueden tener el mismo nombre aunque difieran en tildes o mayúsculas: se comparan por `slug`.
 
 ## Criterios de aceptación
 

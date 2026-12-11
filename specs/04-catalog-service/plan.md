@@ -21,17 +21,24 @@ services/catalog-service/
     │   ├── use-cases/        un archivo por caso de uso (*.use-case.ts)
     │   └── dto/              entradas y salidas de aplicación
     ├── infrastructure/
-    │   ├── http/             products.controller.ts · categories.controller.ts · internal.controller.ts
-    │   │                     uploads (servidos con useStaticAssets) · dto/ · domain-exception.filter.ts
-    │   ├── persistence/      schemas/ · mongo-product.repository.ts · mongo-category.repository.ts
-    │   │                     mongo-reservation.repository.ts · mappers/
-    │   ├── storage/          disk-image-storage.ts · image-signature.ts (magic bytes, sin librerías)
-    │   ├── security/         jwt-auth.guard.ts · roles.guard.ts · roles.decorator.ts · internal-key.guard.ts
-    │   ├── system/           uuid-id-generator.ts · system-clock.ts
-    │   └── seed/             seed-catalog.ts
-    ├── configure-app.ts      # helmet, CORS, ValidationPipe, filtro (reutilizable en E2E, como users-service)
-    ├── catalog.module.ts     # raíz de composición: puerto → adaptador
+    │   ├── http/             catalog.controllers.ts (Products, Categories, Internal, Health) · dto/catalog.dto.ts
+    │   │                     domain-exception.filter.ts · imágenes servidas con useStaticAssets
+    │   ├── persistence/      schemas/catalog.schemas.ts · mappers/catalog.mappers.ts · mongo-catalog.repositories.ts
+    │   ├── storage/          disk-image-storage.ts (incluye detectImageExtension: magic bytes, sin librerías)
+    │   ├── security/         catalog.guards.ts (JwtAuthGuard, RolesGuard, @Roles, InternalKeyGuard, @CurrentUser)
+    │   ├── system/           system.adapters.ts (UuidIdGenerator, SystemClock)
+    │   ├── config/           catalog.config.ts (valida las variables de entorno al arrancar)
+    │   └── seed/             seed-catalog.ts · seed-data.ts
+    ├── configure-app.ts      # helmet, CORS, ValidationPipe, filtro e imágenes (reutilizable en E2E, como users-service)
+    ├── catalog-core.module.ts # raíz de composición: puerto → adaptador (lo usan las pruebas E2E)
+    ├── catalog.module.ts     # core + @nestjs/throttler (lo que arranca en producción)
     └── main.ts
+
+> Nota de implementación: Jest no puede cargar `@nestjs/throttler` junto con NestJS 12 (la librería es
+> CommonJS y NestJS 12 es ESM). Por eso el límite de peticiones vive en `catalog.module.ts` y las E2E
+> cargan `catalog-core.module.ts`, igual que las E2E de users-service, que tampoco incluyen el throttler.
+> Además, helmet se configura con `crossOriginResourcePolicy: cross-origin` para que el frontend pueda
+> mostrar las imágenes que llegan a través del Gateway.
 ```
 
 ## Puertos
@@ -43,9 +50,11 @@ interface ProductRepository {
   save(product);
   adjustStock(productId, delta, opts: { requireActive: boolean }): Promise<boolean>;
 }
-interface CategoryRepository { findById(id); findBySlug(slug); findByName(name); list(); save(category); }
+interface CategoryRepository { findById(id); findBySlug(slug); list(); save(category); }
+// El nombre repetido se detecta por slug: "Papelería" y "PAPELERIA" generan el mismo slug.
 interface InventoryReservationRepository { findById(reservationId); save(reservation); }
-interface ImageStorage { save(file: { buffer, mimeType }): Promise<string /* URL pública */>; }
+interface ImageStorage { save(file: { buffer, extension: 'png' | 'jpg' | 'webp' }): Promise<string /* URL pública */>; }
+// La infraestructura valida tipo (firma real) y tamaño ANTES de llamar al caso de uso.
 interface IdGenerator { next(): string }
 interface Clock { now(): Date }
 ```
