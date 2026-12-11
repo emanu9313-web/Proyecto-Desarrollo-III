@@ -11,6 +11,7 @@
     "dev:users": "npm run start:dev --workspace @univalle/users-service",
     "dev:catalog": "npm run start:dev --workspace @univalle/catalog-service",
     "dev:orders": "npm run start:dev --workspace @univalle/orders-service",
+    "dev:payments": "npm run start:dev --workspace @univalle/payments-service",
     "dev:auth": "npm run start:dev --workspace @univalle/users-service",
     "dev:gateway": "npm run start:dev --workspace @univalle/api-gateway",
     "dev:frontend": "npm run dev --workspace @univalle/frontend",
