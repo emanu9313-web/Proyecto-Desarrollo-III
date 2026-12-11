@@ -1,22 +1,19 @@
 /**
- * PROPÓSITO: Módulo raíz de payments-service. En la Fase 6 solo expone GET /health; en la Fase 7 se
- *   convierte en la raíz de composición que conecta cada puerto con su adaptador (Mongo, pasarela
- *   simulada, cliente HTTP de Pedidos) y registra los controladores de pagos.
+ * PROPÓSITO: Módulo raíz que arranca en producción: todo pagos (PaymentsCoreModule) más el límite global de
+ *   peticiones por cliente. El límite más estricto de POST /payments (10/min por IP) lo pone
+ *   PaymentRateLimitGuard dentro del core.
  * CAPA: Frameworks & Drivers.
- * SE CONECTA CON: main.ts.
+ * SE CONECTA CON: main.ts y payments-core.module.ts.
  * LIBRERÍAS:
- *  - @nestjs/common: @Module, @Controller y @Get.
+ *  - @nestjs/throttler: máximo 300 peticiones por minuto por cliente.
  */
-import { Controller, Get, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { PaymentsCoreModule } from './payments-core.module';
 
-@Controller()
-export class HealthController {
-  // RF-P09: el orquestador (Docker Compose) y el Gateway consultan esta ruta para saber si el servicio vive.
-  @Get('health')
-  health() {
-    return { status: 'ok' };
-  }
-}
-
-@Module({ controllers: [HealthController] })
+@Module({
+  imports: [PaymentsCoreModule, ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }])],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
 export class PaymentsModule {}
