@@ -8,3 +8,7 @@ export interface CartRepository {
   remove(productId: string): CartLine[];
   clear(): CartLine[];
 }
+
+// ── Entrega 2: carrito REAL guardado en orders-service ──
+export interface ServerCartLine { productId: string; sku: string; name: string; unitPrice: number; quantity: number; subtotal: number; imageUrl: string | null }
+export interface ServerCart { items: ServerCartLine[]; itemCount: number; total: number; updatedAt: string | null }

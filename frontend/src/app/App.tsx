@@ -2,17 +2,20 @@ import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { useCart } from './CartContext';
-import { catalogRepository } from '../modules/catalog/adapters/mock-catalog.repository';
-import type { Product } from '../modules/catalog/ports/catalog.repository';
-import { searchRepository } from '../modules/search/adapters/mock-search.repository';
+import { httpCatalogRepository } from '../modules/catalog/adapters/http-catalog.repository';
+import { fromMockProduct, type Category, type ProductPage, type ShopProduct } from '../modules/catalog/ports/catalog.repository';
 import { recommendationsRepository } from '../modules/recommendations/adapters/mock-recommendations.repository';
-import { ordersRepository } from '../modules/orders/adapters/mock-orders.repository';
-import { paymentRepository } from '../modules/payments/adapters/mock-payment.repository';
+import { httpOrdersRepository } from '../modules/orders/adapters/http-orders.repository';
+import { OrderDetailPage, OrdersPage } from '../modules/orders/pages/OrdersPages';
+import { PaymentPage } from '../modules/payments/pages/PaymentPage';
+import type { ApiError } from '../shared/api-client';
+import { ConfirmDialog, money, Pager } from '../shared/ui';
 import { ProductPhoto } from '../modules/catalog/ProductPhoto';
 import './styles.css';
 import './campus.css';
+import './commerce.css';
+import './commerce.css';
 
-const money = (value: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -67,14 +70,18 @@ function Footer() {
   return <footer className="site-footer"><div className="footer-main"><div><Link to="/" className="brand footer-brand"><span className="brand-mark">u</span><span>univalle<span className="brand-light">shop</span><small>TIENDA UNIVERSITARIA</small></span></Link><p>Lo que somos, también se lleva puesto.</p></div><div><strong>Explora</strong><Link to="/">Tienda</Link><Link to="/recomendados">Recomendados</Link><Link to="/pedidos">Mis pedidos</Link></div><div><strong>Comunidad</strong><span>Estudiantes</span><span>Docentes</span><span>Administrativos</span></div><div><strong>¿Necesitas ayuda?</strong><span>Preguntas frecuentes</span><span>Envíos y devoluciones</span><span>Contáctanos</span></div></div><div className="footer-bottom"><span>© 2026 Univalle Shop · Proyecto académico</span><span>Hecho con orgullo universitario <b>♥</b></span></div></footer>;
 }
 
-function ProductCard({ product }: { product: Product }) {
+function ProductCard({ product }: { product: ShopProduct }) {
   const cart = useCart();
-  const quantity = cart.items.find((line) => line.product.id === product.id)?.quantity ?? 0;
+  const quantity = cart.items.find((line) => line.productId === product.id)?.quantity ?? 0;
   const detailUrl = `/producto/${product.id}`;
   const [additions, setAdditions] = useState(0);
-  function addToCart() {
-    cart.add(product);
-    setAdditions((count) => count + 1);
+  const [error, setError] = useState('');
+  async function addToCart() {
+    setError('');
+    try {
+      await cart.add(product.id);
+      setAdditions((count) => count + 1);
+    } catch (reason) { setError((reason as ApiError).message); }
   }
 
   return (
@@ -84,14 +91,14 @@ function ProductCard({ product }: { product: Product }) {
           <ProductPhoto product={product} />
         </Link>
         {additions > 0 && <span key={additions} aria-hidden="true" className="added-stamp">Al carrito ✓</span>}
-        <button className="shop-add" type="button" onClick={addToCart}
+        <button className="shop-add" type="button" onClick={addToCart} disabled={product.stock === 0 && !product.emoji}
           aria-label={`Agregar ${product.name} al carrito`}>
           <span aria-hidden="true">+</span>
         </button>
       </div>
       <div className="shop-card-meta">
         <span>{product.category}</span>
-        <span role="status">{quantity > 0 ? `${quantity} en carrito` : product.badge}</span>
+        <span role="status">{error || (quantity > 0 ? `${quantity} en carrito` : product.stock === 0 && !product.emoji ? 'Agotado' : '')}</span>
       </div>
       <h3><Link to={detailUrl}>{product.name}</Link></h3>
       <strong>{money(product.price)}</strong>
@@ -99,11 +106,11 @@ function ProductCard({ product }: { product: Product }) {
   );
 }
 
-function ProductGrid({ items }: { items: Product[] }) {
+function ProductGrid({ items }: { items: ShopProduct[] }) {
   return <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>;
 }
 
-function CampusCover({ products }: { products: Product[] }) {
+function CampusCover({ products }: { products: ShopProduct[] }) {
   const [slide, setSlide] = useState(0);
   const index = products.length ? slide % products.length : 0;
   const product = products[index];
@@ -159,48 +166,77 @@ function CampusCover({ products }: { products: Product[] }) {
 }
 
 function HomePage() {
-  const [items, setItems] = useState<Product[]>([]);
-  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [params, setParams] = useSearchParams();
   const category = params.get('categoria') ?? '';
+  const sort = params.get('orden') ?? '';
+  const query = params.get('q') ?? '';
+  const page = Math.max(1, Number(params.get('pagina') ?? 1));
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [featured, setFeatured] = useState<ShopProduct[]>([]);
+  const [data, setData] = useState<ProductPage | null>(null);
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [text, setText] = useState(query);
   const catalogue = useRef<HTMLElement>(null);
   useEffect(() => {
-    let active = true;
-    catalogRepository.list().then((products) => {
-      if (active) { setItems(products); setCatalogState('ready'); }
-    }).catch(() => { if (active) setCatalogState('error'); });
-    return () => { active = false; };
+    httpCatalogRepository.categories().then(setCategories).catch(() => setCategories([]));
+    httpCatalogRepository.list({ limit: 4, sort: 'newest' }).then((result) => setFeatured(result.items)).catch(() => undefined);
   }, []);
+  // La categoría se recibe por nombre en la URL (?categoria=Ropa) y se traduce al id del catálogo.
+  const categoryId = categories.find((item) => item.name === category)?.id;
   useEffect(() => {
-    if (category && catalogState === 'ready') catalogue.current?.scrollIntoView({ block: 'start' });
-  }, [category, catalogState]);
-  const categories = [...new Set(items.map((product) => product.category))];
-  const filtered = category ? items.filter((product) => product.category === category) : items;
-  function filterBy(value: string) {
+    if (category && !categories.length) return; // espera las categorías para traducir el nombre
+    let active = true;
+    setCatalogState('loading');
+    httpCatalogRepository.list({ page, limit: 12, categoryId, sort: sort || undefined, query: query || undefined })
+      .then((result) => { if (active) { setData(result); setCatalogState('ready'); } })
+      .catch((reason: ApiError) => { if (active) { setErrorMessage(reason.message); setCatalogState('error'); } });
+    return () => { active = false; };
+  }, [page, categoryId, sort, query, category, categories.length]);
+  useEffect(() => {
+    if ((category || query || page > 1) && catalogState === 'ready') catalogue.current?.scrollIntoView({ block: 'start' });
+  }, [category, query, page, catalogState]);
+  function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
-    if (value) next.set('categoria', value);
-    else next.delete('categoria');
+    for (const [key, value] of Object.entries(changes)) { if (value) next.set(key, value); else next.delete(key); }
+    if (!('pagina' in changes)) next.delete('pagina');
     setParams(next, { preventScrollReset: true });
   }
 
   return (
     <main className="campus-home">
-      <CampusCover products={items.slice(0, 4)} />
+      <CampusCover products={featured} />
       <section className="campus-catalog wrap" id="destacados" ref={catalogue} aria-labelledby="catalog-title">
         <header className="campus-catalog-heading">
           <h2 id="catalog-title">Catálogo</h2>
-          <span role="status">{catalogState === 'ready' && `${filtered.length} ${filtered.length === 1 ? 'producto' : 'productos'}`}</span>
+          <span role="status">{catalogState === 'ready' && data && `${data.total} ${data.total === 1 ? 'producto' : 'productos'}`}</span>
         </header>
+        <div className="catalog-tools">
+          <form className="catalog-search" role="search" onSubmit={(event) => { event.preventDefault(); update({ q: text.trim() }); }}>
+            <label htmlFor="catalog-q" className="sr-only">Buscar en el catálogo</label>
+            <input id="catalog-q" value={text} onChange={(event) => setText(event.target.value)} placeholder="Buscar en el catálogo" />
+            <button className="button button-dark" type="submit">Buscar</button>
+          </form>
+          <label className="catalog-sort">Ordenar
+            <select value={sort} onChange={(event) => update({ orden: event.target.value })}>
+              <option value="">Recomendado</option><option value="newest">Más recientes</option>
+              <option value="price_asc">Precio: menor a mayor</option><option value="price_desc">Precio: mayor a menor</option>
+            </select>
+          </label>
+        </div>
         <div className="campus-filters" role="group" aria-label="Filtrar por categoría">
-          {['', ...categories].map((value) => (
-            <button type="button" key={value} aria-pressed={category === value} onClick={() => filterBy(value)}>
+          {['', ...categories.map((item) => item.name)].map((value) => (
+            <button type="button" key={value} aria-pressed={category === value} onClick={() => update({ categoria: value })}>
               {value || 'Todos'}
             </button>
           ))}
         </div>
         {catalogState === 'loading' && <p role="status">Cargando productos…</p>}
-        {catalogState === 'error' && <p role="alert">No pudimos cargar el catálogo. Vuelve a intentar al recargar la página.</p>}
-        {catalogState === 'ready' && (filtered.length ? <ProductGrid items={filtered} /> : <p>No hay productos en esta categoría.</p>)}
+        {catalogState === 'error' && <p role="alert" className="form-error">{errorMessage || 'No pudimos cargar el catálogo.'}</p>}
+        {catalogState === 'ready' && data && (data.items.length ? <>
+          <ProductGrid items={data.items} />
+          <Pager page={data.page} totalPages={data.totalPages} onChange={(next) => update({ pagina: String(next) })} />
+        </> : <p>No encontramos productos{query ? ` para “${query}”` : category ? ' en esta categoría' : ''}.</p>)}
       </section>
     </main>
   );
@@ -247,54 +283,75 @@ function LoginPage() {
   </form></div></div></main>;
 }
 
-function ListingPage({ title, kicker, items }: { title: string; kicker: string; items: Product[] }) {
+function ListingPage({ title, kicker, items }: { title: string; kicker: string; items: ShopProduct[] }) {
   return <main className="listing-page wrap"><div className="breadcrumbs"><Link to="/">Inicio</Link><span>/</span><span>{title}</span></div><div className="listing-head"><div><div className="eyebrow">{kicker}</div><h1>{title}</h1><p>Encuentra algo que te acompañe durante el semestre.</p></div><span className="listing-count">{items.length} productos</span></div><ProductGrid items={items} /></main>;
 }
 
+// La búsqueda de texto usa el catálogo real (FE-11); /buscar?q= lleva al catálogo filtrado.
 function SearchPage() {
   const [params] = useSearchParams();
   const term = params.get('q')?.trim() ?? '';
-  const [items, setItems] = useState<Product[]>([]);
-  useEffect(() => { void searchRepository.search(term).then(setItems); }, [term]);
-  return <ListingPage title={term ? `Resultados para “${term}”` : 'Toda la tienda'} kicker="ENCUENTRA TU PRÓXIMO FAVORITO" items={items} />;
+  return <Navigate to={term ? `/?q=${encodeURIComponent(term)}#destacados` : '/'} replace />;
 }
 
 function RecommendedPage() {
-  const [items, setItems] = useState<Product[]>([]);
-  useEffect(() => { void recommendationsRepository.list().then(setItems); }, []);
+  const [items, setItems] = useState<ShopProduct[]>([]);
+  useEffect(() => { void recommendationsRepository.list().then((products) => setItems(products.map(fromMockProduct))); }, []);
   return <ListingPage title="Favoritos de la comunidad" kicker="RECOMENDADOS PARA TI" items={items} />;
 }
 
 function ProductPage() {
   const { id = '' } = useParams();
   const cart = useCart();
-  const [product, setProduct] = useState<Product | null>(null);
+  const [product, setProduct] = useState<ShopProduct | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [selected, setSelected] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    catalogRepository.getById(id).then((result) => { if (active) setProduct(result); })
-      .catch(() => { if (active) setProduct(null); })
+    setLoading(true); setSelected(0); setQuantity(1); setError(''); setLoadError('');
+    httpCatalogRepository.getById(id).then((result) => { if (active) setProduct(result); })
+      .catch((reason: ApiError) => { if (active) { setProduct(null); setLoadError(reason.message); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [id]);
   if (loading) return <main className="wrap listing-page" role="status">Cargando producto…</main>;
-  if (!product) return <main className="wrap listing-page"><h1>Producto no disponible</h1><Link to="/">Volver al catálogo</Link></main>;
-  const quantity = cart.items.find((line) => line.product.id === product.id)?.quantity ?? 0;
+  if (!product) return <main className="wrap listing-page"><h1>Producto no disponible</h1>{loadError && <p role="alert">{loadError}</p>}<Link to="/">Volver al catálogo</Link></main>;
+  const inCart = cart.items.find((line) => line.productId === product.id)?.quantity ?? 0;
+  const max = Math.min(10, product.stock);
+  async function add() {
+    setBusy(true); setError('');
+    try { await cart.add(product!.id, quantity); } catch (reason) { setError((reason as ApiError).message); } finally { setBusy(false); }
+  }
   return (
     <main className="wrap campus-detail">
       <nav className="detail-crumb" aria-label="Ruta del producto"><Link to="/">Catálogo</Link> / {product.category}</nav>
       <div className="detail-layout">
-        <div className="detail-plate"><ProductPhoto product={product} eager /></div>
+        <div>
+          <div className="detail-plate"><ProductPhoto product={product} src={product.imageUrls[selected]} eager /></div>
+          {product.imageUrls.length > 1 && <div className="gallery-thumbs" role="group" aria-label="Imágenes del producto">
+            {product.imageUrls.map((url, index) => <button type="button" key={url} aria-pressed={index === selected} aria-label={`Imagen ${index + 1}`} onClick={() => setSelected(index)}><ProductPhoto product={product} src={url} /></button>)}
+          </div>}
+        </div>
         <section className="press-detail-info">
           <p className="press-label">{product.category}</p>
           <h1>{product.name}</h1>
-          <p className="press-price">{money(product.price)} {product.oldPrice && <del>{money(product.oldPrice)}</del>}</p>
+          <p className="press-price">{money(product.price)}</p>
           <p>{product.description}</p>
-          <details className="product-help"><summary>¿Cómo continúo?</summary><p>Revisa tus productos en el carrito y continúa con los datos de entrega. El checkout es de prueba y no realiza cobros reales.</p></details>
-          <p aria-label={`Valoración ${product.rating} de 5`}>★ {product.rating.toFixed(1)} / 5</p>
-          <button type="button" className="press-button" onClick={() => cart.add(product)}>Agregar al carrito</button>
-          <div className="bag-feedback" role="status">{quantity > 0 && <><p>¡Listo! Tienes {quantity} unidades en el carrito.</p><Link to="/carrito">Revisar mi carrito</Link></>}</div>
+          <p className="stock-line">{product.stock > 0 ? `${product.stock} disponibles` : 'Agotado'}</p>
+          {product.stock > 0 && <div className="qty-row">
+            <span id="qty-label">Cantidad</span>
+            <div className="stepper" role="group" aria-labelledby="qty-label">
+              <button type="button" aria-label="Menos" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)}>−</button>
+              <output aria-live="polite">{quantity}</output>
+              <button type="button" aria-label="Más" disabled={quantity >= max} onClick={() => setQuantity(quantity + 1)}>+</button>
+            </div>
+          </div>}
+          <button type="button" className="press-button" onClick={add} disabled={busy || product.stock === 0}>{busy ? 'Agregando…' : 'Agregar al carrito'}</button>
+          <div className="bag-feedback" role="status">{error ? <p className="field-error">{error}</p> : inCart > 0 && <><p>¡Listo! Tienes {inCart} {inCart === 1 ? 'unidad' : 'unidades'} en el carrito.</p><Link to="/carrito">Revisar mi carrito</Link></>}</div>
         </section>
       </div>
     </main>
@@ -303,22 +360,42 @@ function ProductPage() {
 
 function CartPage() {
   const cart = useCart();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [confirmClear, setConfirmClear] = useState(false);
+  async function run(key: string, action: () => Promise<unknown>) {
+    setBusy(key); setError('');
+    try { await action(); } catch (reason) { setError((reason as ApiError).message); } finally { setBusy(''); }
+  }
+  async function checkout() {
+    await run('checkout', async () => {
+      const order = await httpOrdersRepository.checkout();
+      await cart.refresh();
+      navigate(`/pago/${order.id}`);
+    });
+  }
   if (!cart.items.length) return <main className="empty-state wrap"><span>🛍️</span><div className="eyebrow">TU SELECCIÓN</div><h1>Tu carrito está <em>empezando.</em></h1><p>Cuando encuentres algo para ti, aquí lo tendrás listo.</p><Link className="button button-red" to="/">Explorar la tienda <span>↗</span></Link></main>;
-  return <main className="listing-page wrap"><div className="breadcrumbs"><Link to="/">Inicio</Link><span>/</span><span>Carrito</span></div><div className="listing-head"><div><div className="eyebrow">TU SELECCIÓN</div><h1>Tu carrito</h1></div><span className="listing-count">{cart.count} productos</span></div><div className="cart-layout"><div className="cart-lines">{cart.items.map(({ product, quantity }) => <article className="cart-line" key={product.id}><div className="cart-thumb"><ProductPhoto product={product} /></div><div className="cart-product"><span>{product.category}</span><b>{product.name}</b><small>Cantidad: {quantity}</small></div><b className="cart-line-price">{money(product.price * quantity)}</b><button className="remove-item" onClick={() => cart.remove(product.id)}>Quitar</button></article>)}</div><aside className="cart-summary"><div className="eyebrow">RESUMEN DEL PEDIDO</div><p><span>Subtotal</span><b>{money(cart.subtotal)}</b></p><p><span>Envío</span><b>Se calcula después</b></p><hr /><p className="checkout-total"><span>Total estimado</span><b>{money(cart.subtotal)}</b></p><Link className="button button-red" to="/pago">Continuar al checkout <span>↗</span></Link><Link className="continue-shopping" to="/">Seguir explorando</Link></aside></div></main>;
-}
-
-function OrdersPage() {
-  const [orders, setOrders] = useState<Awaited<ReturnType<typeof ordersRepository.list>>>([]);
-  useEffect(() => { void ordersRepository.list().then(setOrders); }, []);
-  if (orders.length) return <main className="listing-page wrap"><div className="eyebrow">TU HISTORIAL</div><h1>Mis pedidos</h1>{orders.map((order) => <p key={order.id}>Pedido {order.id} · {order.status} · {money(order.total)}</p>)}</main>;
-  return <main className="empty-state wrap"><span>📦</span><div className="eyebrow">TODO EN UN MISMO LUGAR</div><h1>Tus pedidos, <em>sin perderles la pista.</em></h1><p>Aún no tienes pedidos. Cuando hagas tu primera compra, la encontrarás aquí.</p><Link className="button button-red" to="/">Encuentra tu favorito <span>↗</span></Link></main>;
-}
-
-function PaymentPage() {
-  const cart = useCart();
-  const [complete, setComplete] = useState(false);
-  if (complete) return <main className="empty-state wrap"><span>✳</span><div className="eyebrow">SIMULACIÓN COMPLETADA</div><h1>¡Todo listo, <em>por ahora!</em></h1><p>No se procesó ningún pago. Esta pantalla solo demuestra el flujo de checkout.</p><Link className="button button-red" to="/">Volver a la tienda <span>↗</span></Link></main>;
-  return <main className="checkout-page wrap"><div className="breadcrumbs"><Link to="/">Inicio</Link><span>/</span><Link to="/carrito">Carrito</Link><span>/</span><span>Pago</span></div><div className="checkout-head"><div className="eyebrow">ÚLTIMO PASO</div><h1>Checkout <em>de prueba.</em></h1><p>Esta es una simulación académica. No se realizará ningún cobro.</p></div><form className="checkout-card" onSubmit={async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); await paymentRepository.checkout({ fullName: String(form.get('fullName')), email: String(form.get('email')), address: String(form.get('address')), deliveryMethod: String(form.get('deliveryMethod')) }); setComplete(true); cart.clear(); }}><div><h2>Datos de entrega</h2><label>Nombre completo<input name="fullName" required placeholder="Tu nombre" /></label><label>Correo institucional<input name="email" required type="email" placeholder="nombre@correounivalle.edu.co" /></label><label>Dirección de entrega<input name="address" required placeholder="Dirección" /></label><label>Método de entrega<select name="deliveryMethod"><option>Recoger en campus</option><option>Envío local simulado</option></select></label></div><aside><h2>Resumen de prueba</h2><p><span>Productos ({cart.count})</span><b>{money(cart.subtotal)}</b></p><p><span>Envío</span><b>—</b></p><hr /><p className="checkout-total"><span>Total</span><b>{money(cart.subtotal)}</b></p><button className="button button-red">Finalizar pedido simulado <span>↗</span></button><small>Sin pasarela de pago · Sin cobros reales</small></aside></form></main>;
+  return <main className="listing-page wrap"><div className="breadcrumbs"><Link to="/">Inicio</Link><span>/</span><span>Carrito</span></div><div className="listing-head"><div><div className="eyebrow">TU SELECCIÓN</div><h1>Tu carrito</h1></div><span className="listing-count">{cart.count} productos</span></div>
+    {error && <p className="form-error" role="alert"><span>!</span>{error}</p>}
+    <div className="cart-layout"><div className="cart-lines">{cart.items.map((line) => <article className="cart-line" key={line.productId}>
+      <div className="cart-thumb"><ProductPhoto product={{ id: line.productId, name: line.name, imageUrls: [] }} src={line.imageUrl} /></div>
+      <div className="cart-product"><b>{line.name}</b><small>{money(line.unitPrice)} c/u</small>
+        <div className="stepper" role="group" aria-label={`Cantidad de ${line.name}`}>
+          <button type="button" aria-label="Menos" disabled={!!busy || line.quantity <= 1} onClick={() => run(line.productId, () => cart.setQuantity(line.productId, line.quantity - 1))}>−</button>
+          <output aria-live="polite">{line.quantity}</output>
+          <button type="button" aria-label="Más" disabled={!!busy || line.quantity >= 10} onClick={() => run(line.productId, () => cart.setQuantity(line.productId, line.quantity + 1))}>+</button>
+        </div>
+      </div>
+      <b className="cart-line-price">{money(line.subtotal)}</b>
+      <button className="remove-item" disabled={!!busy} onClick={() => run(line.productId, () => cart.remove(line.productId))}>Quitar</button>
+    </article>)}
+      <button type="button" className="remove-item clear-cart" onClick={() => setConfirmClear(true)}>Vaciar carrito</button>
+    </div><aside className="cart-summary"><div className="eyebrow">RESUMEN DEL PEDIDO</div><p><span>Subtotal</span><b>{money(cart.subtotal)}</b></p><p><span>Entrega</span><b>Recoger en el campus</b></p><hr /><p className="checkout-total"><span>Total</span><b>{money(cart.subtotal)}</b></p>
+      <button type="button" className="button button-red" disabled={!!busy} onClick={checkout}>{busy === 'checkout' ? <><span className="spinner spinner-white" /> Confirmando…</> : <>Confirmar pedido <span>↗</span></>}</button>
+      <Link className="continue-shopping" to="/">Seguir explorando</Link></aside></div>
+    <ConfirmDialog open={confirmClear} title="¿Vaciar el carrito?" confirmLabel="Sí, vaciar" busy={busy === 'clear'} onCancel={() => setConfirmClear(false)} onConfirm={() => run('clear', async () => { await cart.clear(); setConfirmClear(false); })}>Se quitarán todos los productos de tu carrito.</ConfirmDialog>
+  </main>;
 }
 
 function Layout() {
@@ -326,7 +403,7 @@ function Layout() {
   useEffect(() => {
     if (!location.hash) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
-  return <>{location.pathname.replace(/\/+$/, '') !== '/login' && <Header />}<Routes><Route path="/login" element={<LoginPage />} /><Route path="/*" element={<ProtectedRoute><><Routes><Route path="/" element={<HomePage />} /><Route path="/buscar" element={<SearchPage />} /><Route path="/recomendados" element={<RecommendedPage />} /><Route path="/producto/:id" element={<ProductPage />} /><Route path="/carrito" element={<CartPage />} /><Route path="/pedidos" element={<OrdersPage />} /><Route path="/pago" element={<PaymentPage />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></></ProtectedRoute>} /></Routes></>;
+  return <>{location.pathname.replace(/\/+$/, '') !== '/login' && <Header />}<Routes><Route path="/login" element={<LoginPage />} /><Route path="/*" element={<ProtectedRoute><><Routes><Route path="/" element={<HomePage />} /><Route path="/buscar" element={<SearchPage />} /><Route path="/recomendados" element={<RecommendedPage />} /><Route path="/producto/:id" element={<ProductPage />} /><Route path="/carrito" element={<CartPage />} /><Route path="/pedidos" element={<OrdersPage />} /><Route path="/pedidos/:id" element={<OrderDetailPage />} /><Route path="/pago/:orderId" element={<PaymentPage />} /><Route path="/pago" element={<Navigate to="/pedidos" replace />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></></ProtectedRoute>} /></Routes></>;
 }
 
 export default function App() { return <Layout />; }
