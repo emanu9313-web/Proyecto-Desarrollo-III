@@ -1,42 +1,23 @@
-import { All, Controller, HttpStatus, Req, Res, UseGuards } from '@nestjs/common';
+/**
+ * PROPÓSITO: Reenvía /api/auth/* a users-service. Desde la Entrega 2 usa el mecanismo único de proxy
+ *   (proxy.ts) con el MISMO comportamiento de la Entrega 1: login público, JWT para lo demás, 5 s de
+ *   timeout y 503 AUTH_SERVICE_UNAVAILABLE (GW-01 a GW-06, GW-13).
+ * CAPA: Frameworks & Drivers (controlador del Gateway).
+ * SE CONECTA CON: users-service (AUTH_SERVICE_URL), gateway-auth.guard.ts, proxy.ts y routes.config.ts.
+ * LIBRERÍAS:
+ *  - @nestjs/common: @Controller, @All y @UseGuards.
+ */
+import { All, Controller, Req, Res, UseGuards } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { GatewayAuthGuard } from './gateway-auth.guard';
-import { routesConfig } from './routes.config';
+import { forwardRequest } from './proxy';
+import { findRoute } from './routes.config';
 
 @Controller('api/auth')
 @UseGuards(GatewayAuthGuard)
 export class AuthProxyController {
   @All('{*path}')
   async proxy(@Req() request: Request, @Res() response: Response): Promise<void> {
-    const target = routesConfig['/api/auth/*'];
-    const suffix = request.originalUrl.replace(/^\/api\/auth/, '') || '/';
-    const headers = new Headers();
-    for (const [name, value] of Object.entries(request.headers)) {
-      if (!value || ['host', 'content-length', 'connection'].includes(name.toLowerCase())) continue;
-      headers.set(name, Array.isArray(value) ? value.join(', ') : value);
-    }
-    if (request.ip) headers.set('x-forwarded-for', request.ip);
-
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 5_000);
-    try {
-      const upstream = await fetch(`${target}/auth${suffix}`, {
-        method: request.method,
-        headers,
-        body: ['GET', 'HEAD'].includes(request.method) ? undefined : JSON.stringify(request.body ?? {}),
-        signal: abort.signal,
-      });
-      const contentType = upstream.headers.get('content-type');
-      if (contentType) response.setHeader('content-type', contentType);
-      response.status(upstream.status).send(Buffer.from(await upstream.arrayBuffer()));
-    } catch {
-      response.status(HttpStatus.SERVICE_UNAVAILABLE).json({
-        statusCode: 503,
-        code: 'AUTH_SERVICE_UNAVAILABLE',
-        message: 'El servicio de autenticación no está disponible',
-      });
-    } finally {
-      clearTimeout(timer);
-    }
+    await forwardRequest(findRoute('/api/auth')!, request, response);
   }
 }

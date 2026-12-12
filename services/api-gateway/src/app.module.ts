@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthProxyController } from './auth-proxy.controller';
 import { GatewayAuthGuard } from './gateway-auth.guard';
 import { HealthController } from './health.controller';
+import { InternalRoutesController, ServicesProxyController } from './services-proxy.controller';
 
 @Module({
   imports: [
@@ -14,7 +15,8 @@ import { HealthController } from './health.controller';
       useFactory: (config: ConfigService) => ({ secret: config.getOrThrow<string>('JWT_SECRET') }),
     }),
   ],
-  controllers: [AuthProxyController, HealthController],
+  // Orden: /api/internal (404) primero, luego /api/auth y al final el proxy genérico /api/*.
+  controllers: [InternalRoutesController, AuthProxyController, ServicesProxyController, HealthController],
   providers: [GatewayAuthGuard],
 })
 export class AppModule {}
