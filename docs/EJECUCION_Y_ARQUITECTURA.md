@@ -77,7 +77,8 @@ Proyecto-Desarrollo-III/
 ├── scripts/
 │   ├── smoke-test.sh         # prueba de humo de punta a punta (sección 7)
 │   ├── check-docs-coverage.sh    # falla si un .ts/.tsx no aparece en este documento
-│   └── check-guide-comments.sh   # falla si un archivo no tiene el comentario PROPÓSITO:
+│   ├── check-guide-comments.sh   # falla si un archivo no tiene el comentario PROPÓSITO:
+│   └── verify-comments-only.mjs  # (rama feature/comentarios-guia) falla si un cambio toca algo más que comentarios
 ├── services/
 │   ├── users-service/        # autenticación (Entrega 1)
 │   ├── api-gateway/          # puerta de entrada /api/*
@@ -807,9 +808,16 @@ npm run check:docs       # scripts/check-docs-coverage.sh: cada .ts/.tsx de src/
 npm run check:comments   # scripts/check-guide-comments.sh: cada archivo debe tener el comentario guía PROPÓSITO:
 ```
 
-`check:comments` pasa para todo el código nuevo de la Entrega 2 (catalog, orders, payments, proxy del Gateway, Dockerfile y
-docker-compose.yml). Todavía falla para los archivos de la **Entrega 1** (users-service, partes del Gateway y del frontend):
-comentarlos es la Fase 12 (rama `feature/comentarios-guia`, solo comentarios, verificado con `scripts/verify-comments-only.mjs`).
+`check:comments` pasa para todo el código de la Entrega 2. Los archivos de la **Entrega 1** (users-service, partes del
+Gateway y del frontend) se comentaron en la rama `feature/comentarios-guia` (Fase 12, commits `docs(comments)`); con esa
+rama integrada, `check:comments` pasa en los 164 archivos. Para comprobar que la Fase 12 **solo** agregó comentarios:
+
+```bash
+node scripts/verify-comments-only.mjs feature/entrega-2   # desde la rama feature/comentarios-guia
+```
+
+Compara cada archivo modificado contra la base sin comentarios (`ts.transpileModule` con `removeComments` para .ts/.tsx,
+sin `/* */` para .css, sin líneas `#` para Dockerfile/.yml/.sh) y falla si cambió cualquier otra cosa.
 
 ## 13. Solución de problemas
 
