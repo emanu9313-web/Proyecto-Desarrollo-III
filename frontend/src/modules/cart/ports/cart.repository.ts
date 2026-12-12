@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Contratos del carrito: el de la Entrega 1 (CartLine) y el del carrito real (ServerCart,
+ *   ServerCartLine).
+ * CAPA: Puerto
+ * SE CONECTA CON: Lo usan CartContext y http-cart.repository.
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { Product } from '../../catalog/ports/catalog.repository';
 
 export interface CartLine { product: Product; quantity: number }

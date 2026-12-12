@@ -1,3 +1,6 @@
+# PROPÓSITO: imagen del frontend. Etapa build: compila React con Vite fijando VITE_API_URL (la URL del Gateway
+# que usará el navegador); etapa final: nginx sirve los archivos estáticos (configuración en nginx.conf).
+# CAPA: infraestructura (despliegue). SE CONECTA CON: docker-compose.yml (servicio frontend, puerto 3000).
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

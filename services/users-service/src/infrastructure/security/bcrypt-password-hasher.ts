@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Implementa PasswordHasher con bcryptjs (BCRYPT_ROUNDS).
+ * CAPA: Frameworks & Drivers
+ * SE CONECTA CON: Lo usan LoginUseCase y el seed.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones); bcryptjs: Hash de contraseñas (nunca se guardan en texto plano).
+ */
 import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PasswordHasher } from '../../application/ports/auth.ports';

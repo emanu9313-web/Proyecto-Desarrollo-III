@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Valida el cuerpo del login con class-validator.
+ * CAPA: Interface Adapters
+ * SE CONECTA CON: Lo usa AuthController.
+ * LIBRERÍAS: class-transformer: Convierte el JSON recibido en instancias de DTO (tipos numéricos, etc.);
+ *   class-validator: Valida los DTO con decoradores (@IsString, @Min…) y responde 400 si algo no cumple.
+ */
 import { Transform } from 'class-transformer';
 import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
 

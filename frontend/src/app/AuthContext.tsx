@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Sesión del usuario: signIn llama a POST /api/auth/login, guarda el token en sessionStorage y carga
+ *   /auth/me; signOut lo borra.
+ * CAPA: Estado global
+ * SE CONECTA CON: Lo usan App.tsx (LoginPage, ProtectedRoute, Header) y CartContext.
+ * LIBRERÍAS: react: Biblioteca de interfaz: componentes y estado.
+ */
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { apiRequest, API_URL } from '../shared/api-client';
 

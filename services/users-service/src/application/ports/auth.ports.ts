@@ -1,3 +1,9 @@
+/**
+ * PROPÓSITO: Interfaces y tokens: UserRepository, PasswordHasher, TokenService.
+ * CAPA: Application (puertos)
+ * SE CONECTA CON: Los implementa infrastructure/*; los usan los casos de uso.
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { Email } from '../../domain/value-objects/email.vo';
 import { User } from '../../domain/entities/user.entity';
 

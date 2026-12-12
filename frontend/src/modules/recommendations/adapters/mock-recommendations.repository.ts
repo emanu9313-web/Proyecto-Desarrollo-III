@@ -1,3 +1,9 @@
+/**
+ * PROPÓSITO: Recomendaciones simuladas (siguen en mock en esta entrega).
+ * CAPA: Adaptador (mock)
+ * SE CONECTA CON: Lo usa RecommendedPage (App.tsx).
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { catalogRepository } from '../../catalog/adapters/mock-catalog.repository';
 import { RecommendationsRepository } from '../ports/recommendations.repository';
 

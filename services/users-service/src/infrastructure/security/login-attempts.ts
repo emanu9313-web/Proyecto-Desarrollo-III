@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Cuenta intentos fallidos para frenar fuerza bruta.
+ * CAPA: Frameworks & Drivers
+ * SE CONECTA CON: Lo usa AuthController; lo registra AuthModule.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones).
+ */
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 
 const WINDOW_MS = 60_000;

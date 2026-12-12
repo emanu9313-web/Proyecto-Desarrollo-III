@@ -1,3 +1,11 @@
+/**
+ * PROPÓSITO: Implementa TokenService firmando el JWT con JWT_SECRET (el mismo que verifican gateway y
+ *   servicios).
+ * CAPA: Frameworks & Drivers
+ * SE CONECTA CON: Lo usa LoginUseCase.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones); @nestjs/jwt: Firma (users-service) y verifica (gateway y servicios) el JWT con JWT_SECRET.
+ */
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { TokenPayload, TokenService } from '../../application/ports/auth.ports';

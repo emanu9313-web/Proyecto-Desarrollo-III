@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: POST /auth/login y GET /auth/me.
+ * CAPA: Interface Adapters
+ * SE CONECTA CON: Invoca LoginUseCase y GetCurrentUserUseCase; protegido por auth.guard.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones); express: ver package.json.
+ */
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import { LoginUseCase } from '../../application/use-cases/login.use-case';

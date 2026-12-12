@@ -1,3 +1,12 @@
+/**
+ * PROPÓSITO: Router y páginas principales: Header, Footer, ProtectedRoute, catálogo (HomePage), detalle
+ *   (ProductPage), carrito (CartPage), login, búsqueda y recomendados. Declara las rutas /pedidos, /pedidos/:id
+ *   y /pago/:orderId.
+ * CAPA: Router / páginas
+ * SE CONECTA CON: Usa useAuth, useCart, http-catalog/http-orders, OrdersPages, PaymentPage, shared/ui.
+ * LIBRERÍAS: react: Biblioteca de interfaz: componentes y estado; react-router-dom: Rutas del frontend (/,
+ *   /producto/:id, /carrito, /pedidos/:id, /pago/:orderId).
+ */
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from './AuthContext';

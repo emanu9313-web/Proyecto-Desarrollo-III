@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Verifica el Bearer JWT y pone el usuario en la petición.
+ * CAPA: Interface Adapters
+ * SE CONECTA CON: Lo usa AuthController (/auth/me).
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones).
+ */
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { TokenService, TOKEN_SERVICE } from '../../application/ports/auth.ports';
 import { Inject } from '@nestjs/common';

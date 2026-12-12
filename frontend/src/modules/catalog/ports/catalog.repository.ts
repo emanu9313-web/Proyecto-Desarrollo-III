@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Tipos del catálogo: Product (mock) y ShopProduct/ProductPage/ShopCatalogRepository (API real);
+ *   fromMockProduct adapta uno al otro.
+ * CAPA: Puerto
+ * SE CONECTA CON: Lo usan App.tsx, http-catalog.repository y ProductPhoto.
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 export interface Product {
   id: string;
   name: string;
