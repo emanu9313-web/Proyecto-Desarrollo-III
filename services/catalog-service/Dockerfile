@@ -1,3 +1,6 @@
+# PROPÓSITO: imagen de catalog-service. Etapa build: instala dependencias del workspace (con el
+# package-lock.json de la raíz) y compila TypeScript; etapa runtime: solo node_modules + dist, usuario node.
+# CAPA: infraestructura (despliegue). SE CONECTA CON: docker-compose.yml (servicio catalog-service).
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

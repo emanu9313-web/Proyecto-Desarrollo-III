@@ -3,7 +3,9 @@
 #   o los servicios en local) recorre el flujo completo a través del api-gateway y se detiene con un
 #   mensaje claro en el primer paso que no cumpla:
 #   login → dominio no institucional → catálogo → /internal oculto → carrito → checkout (baja el stock)
-#   → pago rechazado (402) → pago aprobado (201, pedido PAID) → doble pago (409 ORDER_ALREADY_PAID).
+#   → pago rechazado (402) → pago aprobado (201, pedido PAID) → doble pago (409 ORDER_ALREADY_PAID)
+#   → cancelar pagado (409) → cancelar pendiente (stock vuelve) → métodos de pago → STAFF crea / STUDENT 403
+#   → checkout con carrito vacío (409).
 # CAPA: verificación de integración (no forma parte de ningún servicio).
 # SE CONECTA CON: api-gateway (http://localhost:8080/api por defecto) y, por medio de él, con
 #   users-service, catalog-service, orders-service y payments-service.
@@ -18,6 +20,7 @@ set -euo pipefail
 API_URL="${API_URL:-http://localhost:8080/api}"
 SMOKE_EMAIL="${SMOKE_EMAIL:-ana.gomez@correounivalle.edu.co}"
 SMOKE_PASSWORD="${SMOKE_PASSWORD:-Univalle2026*}"
+SMOKE_STAFF_EMAIL="${SMOKE_STAFF_EMAIL:-marta.diaz@correounivalle.edu.co}"
 BODY_FILE="$(mktemp)"
 trap 'rm -f "$BODY_FILE"' EXIT
 STEP=0
@@ -56,8 +59,9 @@ expect "$code" 400; ok "rechazado ($(json 'b.code'))"
 step "GET /catalog/products → 200 y al menos 1 producto con stock"
 code=$(request GET '/catalog/products?limit=50')
 expect "$code" 200
-PRODUCT_ID=$(json 'b.items.find(p=>p.stock>0)?.id')
-[[ -n "$PRODUCT_ID" ]] || fail "no hay productos con stock en el catálogo"
+# Se usa el producto con más stock: el flujo necesita al menos 2 unidades (dos checkouts).
+PRODUCT_ID=$(json 'b.items.filter(p=>p.stock>=2).sort((x,y)=>y.stock-x.stock)[0]?.id')
+[[ -n "$PRODUCT_ID" ]] || fail "no hay productos con al menos 2 unidades en el catálogo"
 ok "$(json 'b.total') productos; se usa $PRODUCT_ID"
 
 step "GET /internal/products → 404 (las rutas internas no se exponen)"
@@ -101,5 +105,43 @@ code=$(request POST /payments "$(card 4242424242424242)")
 expect "$code" 409
 [[ "$(json 'b.code')" == "ORDER_ALREADY_PAID" ]] || fail "código: $(json 'b.code')"
 ok "doble cobro bloqueado"
+
+step "Cancelar el pedido PAID → 409"
+code=$(request POST "/orders/$ORDER_ID/cancel")
+expect "$code" 409; ok "no se puede cancelar un pedido pagado ($(json 'b.code'))"
+
+step "Crear otro pedido y cancelarlo → 200 y el stock vuelve"
+request GET "/catalog/products/$PRODUCT_ID" >/dev/null; STOCK_BEFORE=$(json 'b.stock')
+code=$(request POST /orders/cart/items "{\"productId\":\"$PRODUCT_ID\",\"quantity\":1}"); expect "$code" 200
+code=$(request POST /orders/checkout '{"deliveryMethod":"PICKUP_ON_CAMPUS"}'); expect "$code" 201
+SECOND_ORDER=$(json 'b.id')
+code=$(request POST "/orders/$SECOND_ORDER/cancel"); expect "$code" 200
+[[ "$(json 'b.status')" == "CANCELLED" ]] || fail "estado: $(json 'b.status')"
+request GET "/catalog/products/$PRODUCT_ID" >/dev/null
+[[ "$(json 'b.stock')" -eq "$STOCK_BEFORE" ]] || fail "el stock quedó en $(json 'b.stock') (antes $STOCK_BEFORE)"
+ok "pedido cancelado; stock de vuelta en $STOCK_BEFORE"
+
+step "GET /payments/methods → 200"
+code=$(request GET /payments/methods); expect "$code" 200
+ok "$(json 'b.banks.length') bancos y $(json 'b.testCards.length') tarjetas de prueba"
+
+step "STAFF crea un producto → 201; STUDENT → 403"
+request GET /catalog/categories >/dev/null
+CATEGORY_ID=$(json '(Array.isArray(b)?b:b.items)[0].id')
+NEW_PRODUCT="{\"sku\":\"SMOKE-$(date +%s)\",\"name\":\"Producto smoke test\",\"description\":\"Creado por scripts/smoke-test.sh\",\"price\":1000,\"stock\":1,\"categoryId\":\"$CATEGORY_ID\"}"
+code=$(request POST /catalog/products "$NEW_PRODUCT"); expect "$code" 403
+STUDENT_TOKEN="$TOKEN"; TOKEN=""
+code=$(request POST /auth/login "{\"email\":\"$SMOKE_STAFF_EMAIL\",\"password\":\"$SMOKE_PASSWORD\"}"); expect "$code" 200
+TOKEN=$(json 'b.accessToken')
+code=$(request POST /catalog/products "$NEW_PRODUCT"); expect "$code" 201
+STAFF_PRODUCT=$(json 'b.id')
+request DELETE "/catalog/products/$STAFF_PRODUCT" >/dev/null   # limpieza: no dejar basura en el catálogo
+TOKEN="$STUDENT_TOKEN"
+ok "STUDENT 403, STAFF 201 (producto de prueba eliminado)"
+
+step "Checkout con el carrito vacío → 409"
+request DELETE /orders/cart >/dev/null
+code=$(request POST /orders/checkout '{"deliveryMethod":"PICKUP_ON_CAMPUS"}')
+expect "$code" 409; ok "rechazado ($(json 'b.code'))"
 
 echo "Smoke test OK: $STEP pasos verificados."

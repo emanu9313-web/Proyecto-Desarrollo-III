@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Imagen de un producto. Usa la primera imagen del catálogo real (servida por el Gateway en
+ *   /api/catalog/uploads/...) y, para los productos del mock (recomendados), la foto local de /campus.
+ * CAPA: frontend · módulo catalog · componente de presentación.
+ * SE CONECTA CON: ProductCard/ProductPage (App.tsx), páginas de carrito y pedidos; shared/api-client (assetUrl).
+ * LIBRERÍAS: react.
+ */
 import { assetUrl } from '../../shared/api-client';
 import type { ShopProduct } from './ports/catalog.repository';
 

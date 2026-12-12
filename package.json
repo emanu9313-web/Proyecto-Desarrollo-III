@@ -16,6 +16,8 @@
     "dev:gateway": "npm run start:dev --workspace @univalle/api-gateway",
     "dev:frontend": "npm run dev --workspace @univalle/frontend",
     "smoke": "bash scripts/smoke-test.sh",
+    "check:docs": "bash scripts/check-docs-coverage.sh",
+    "check:comments": "bash scripts/check-guide-comments.sh",
     "start:dev": "npm run start:dev --workspace @univalle/users-service"
   }
 }
