@@ -29,10 +29,11 @@ export interface ShopProduct {
   imageUrls: string[];
   category: string; // nombre de la categoría, para mostrar
   categoryId: string;
+  isActive?: boolean; // false = desactivado (solo lo ve STAFF)
   emoji?: string; // solo productos del mock (recomendados)
 }
 
-export interface ProductQuery { page?: number; limit?: number; query?: string; categoryId?: string; sort?: string }
+export interface ProductQuery { page?: number; limit?: number; query?: string; categoryId?: string; sort?: string; includeInactive?: boolean }
 export interface ProductPage { items: ShopProduct[]; page: number; limit: number; total: number; totalPages: number }
 
 export interface ShopCatalogRepository {

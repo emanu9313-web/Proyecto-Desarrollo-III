@@ -45,8 +45,7 @@ un pedido para **recoger en el campus** y lo pagan en una pasarela **simulada**.
 - **Sigue en mock**: los módulos de **búsqueda avanzada** y **recomendaciones** del frontend
   (`frontend/src/modules/search`, `frontend/src/modules/recommendations`). La búsqueda por texto visible ya usa
   el catálogo real (`?q=`).
-- **Pendiente** en esta versión: el panel de administración en el frontend (FE-17) y las pruebas Vitest del
-  frontend. La gestión del catálogo por STAFF ya funciona por API (ver [§9, secuencia 7](#secuencia-7-subida-de-imagen-por-staff)).
+- **Panel STAFF** (`/admin/catalogo`, FE-17): crear y editar productos, inventario, imágenes, activar/desactivar y categorías.
 
 ## 2. Requisitos previos
 
@@ -269,8 +268,9 @@ Salida esperada al final: `Smoke test OK: 14 pasos verificados.` Si un paso fall
 5. **Pago** (`/pago/:id`): verás el aviso negro *PASARELA SIMULADA*. Abre *Ver tarjetas de prueba*, usa
    `4242 4242 4242 4242`, vencimiento futuro (`12/30`) y CVV `123`. *Pagar*.
 6. **Pedidos** (`/pedidos`): el pedido aparece con la insignia **Pagado** (fondo negro). Ábrelo para ver la referencia `PAY-…`.
-7. **Panel admin**: pendiente en el frontend (FE-17). Mientras tanto, la gestión de productos se prueba por API
-   con el usuario STAFF (paso 13 del smoke test).
+7. **Panel admin**: cierra sesión, entra con `marta.diaz@correounivalle.edu.co` (STAFF) y abre **Admin** en el encabezado
+   (`/admin/catalogo`). Crea un producto, usa «Inventario» para sumar unidades, sube una imagen PNG/JPG y desactívalo
+   (pide confirmación). Con un STUDENT, `/admin/catalogo` redirige al inicio y el enlace no aparece.
 
 ## 8. Cómo probar la pasarela simulada
 
@@ -576,13 +576,15 @@ Las tablas se generan a partir del comentario guía de cada archivo (`PROPÓSITO
 | `src/app/App.tsx` | Router / páginas | Router y páginas principales: Header, Footer, ProtectedRoute, catálogo (HomePage), detalle (ProductPage), carrito (CartPage), login, búsqueda y recomendados. Declara las rutas /pedidos, /pedidos/:id y /pago/:orderId. | Usa useAuth, useCart, http-catalog/http-orders, OrdersPages, PaymentPage, shared/ui. |
 | `src/app/AuthContext.tsx` | Estado global | Sesión del usuario: signIn llama a POST /api/auth/login, guarda el token en sessionStorage y carga /auth/me; signOut lo borra. | Lo usan App.tsx (LoginPage, ProtectedRoute, Header) y CartContext. |
 | `src/app/CartContext.tsx` | frontend · app (estado compartido entre páginas). | Estado global del carrito REAL (FE-13). Lee y modifica el carrito de orders-service y expone el contador de la navbar (itemCount), el total y las acciones. Se recarga al iniciar o cerrar sesión. | modules/cart/adapters/http-cart.repository.ts y AuthContext (usuario actual). |
+| `src/app/StaffRoute.tsx` | frontend · app (enrutamiento). | Protección por rol (FE-18): deja pasar solo a usuarios STAFF; cualquier otro rol vuelve al inicio. Es una ayuda de interfaz: la seguridad real la impone catalog-service con @Roles('STAFF'). | AuthContext (usuario actual) y la ruta /admin/catalogo de App.tsx. |
 | `src/main.tsx` | Entrada | Punto de entrada de React: monta <App/> dentro de BrowserRouter, AuthProvider y CartProvider. | Lo carga index.html (Vite). Usa App.tsx, AuthContext y CartContext. |
 | `src/modules/cart/adapters/http-cart.repository.ts` | frontend · módulo cart · adaptador. | Adaptador HTTP del carrito real (FE-13): el carrito vive en orders-service, así se conserva entre dispositivos y el checkout usa los precios y el stock actuales. | api-gateway → /api/orders/cart/* (orders-service) mediante shared/api-client.ts. |
 | `src/modules/cart/adapters/memory-cart.repository.ts` | Adaptador (mock) | Carrito en memoria de la Entrega 1. Ya no lo usa la UI (reemplazado por http-cart.repository). | Implementa CartRepository (puerto). |
 | `src/modules/cart/ports/cart.repository.ts` | Puerto | Contratos del carrito: el de la Entrega 1 (CartLine) y el del carrito real (ServerCart, ServerCartLine). | Lo usan CartContext y http-cart.repository. |
 | `src/modules/catalog/ProductPhoto.tsx` | frontend · módulo catalog · componente de presentación. | Imagen de un producto. Usa la primera imagen del catálogo real (servida por el Gateway en /api/catalog/uploads/...) y, para los productos del mock (recomendados), la foto local de /campus. | ProductCard/ProductPage (App.tsx), páginas de carrito y pedidos; shared/api-client (assetUrl). |
-| `src/modules/catalog/adapters/http-catalog.repository.ts` | frontend · módulo catalog · adaptador. | Adaptador HTTP del catálogo (FE-11, FE-12): lista paginada con filtros, detalle y categorías, mapeando la respuesta de catalog-service al tipo ShopProduct que usan las vistas. | api-gateway → /api/catalog/* (catalog-service) mediante shared/api-client.ts. |
+| `src/modules/catalog/adapters/http-catalog.repository.ts` | frontend · módulo catalog · adaptador. | Adaptador HTTP del catálogo (FE-11, FE-12): lista paginada con filtros, detalle y categorías, y (FE-17) las operaciones de gestión de STAFF: crear, editar, activar/desactivar, inventario e imágenes; mapeando la respuesta de catalog-service al tipo ShopProduct que usan las vistas. | api-gateway → /api/catalog/* (catalog-service) mediante shared/api-client.ts. |
 | `src/modules/catalog/adapters/mock-catalog.repository.ts` | Adaptador (mock) | Productos de ejemplo de la Entrega 1. Sigue alimentando a búsqueda y recomendados (módulos que siguen en mock). | Lo usan mock-search y mock-recommendations. |
+| `src/modules/catalog/pages/AdminCatalogPage.tsx` | frontend · módulo catalog · página. | Panel de administración del catálogo (FE-17, /admin/catalogo), solo para STAFF: tabla de productos (incluidos los desactivados), crear y editar, ajustar inventario (+/- unidades), subir imágenes, activar y desactivar (con confirmación) y crear o renombrar categorías. La UI oculta el panel a otros roles, pero la seguridad real la impone catalog-service (@Roles('STAFF')). | http-catalog.repository.ts (httpCatalogRepository para leer, httpCatalogAdmin para escribir), shared/ui.tsx (money, ConfirmDialog, Pager) y ProductPhoto. |
 | `src/modules/catalog/ports/catalog.repository.ts` | Puerto | Tipos del catálogo: Product (mock) y ShopProduct/ProductPage/ShopCatalogRepository (API real); fromMockProduct adapta uno al otro. | Lo usan App.tsx, http-catalog.repository y ProductPhoto. |
 | `src/modules/orders/adapters/http-orders.repository.ts` | frontend · módulo orders · adaptador. | Adaptador HTTP de pedidos (FE-14, FE-15): checkout, historial paginado, detalle y cancelación. | api-gateway → /api/orders/* (orders-service) mediante shared/api-client.ts. |
 | `src/modules/orders/adapters/mock-orders.repository.ts` | Adaptador (mock) | Pedidos simulados de la Entrega 1; reemplazado por http-orders.repository. | Implementa OrdersRepository. |
@@ -752,13 +754,18 @@ Versiones tal como están en cada `package.json` (el `package-lock.json` fija la
 | Librería | Versión | Tipo | Para qué se usa en este proyecto | Dónde se usa |
 |---|---|---|---|---|
 | `@vitejs/plugin-react` | ^6.3.0 | dependencia | Soporte de JSX y recarga rápida para Vite. | vite.config.ts |
-| `vite` | ^8.3.8 | dependencia | Servidor de desarrollo y empaquetador del frontend. | vite.config.ts, npm run dev/build |
-| `typescript` | ^7.0.2 | dependencia | Compilador de TypeScript. | tsconfig*.json |
 | `react` | ^19.3.1 | dependencia | Biblioteca de interfaz: componentes y estado. | todo frontend/src |
 | `react-dom` | ^19.3.1 | dependencia | Pinta React en el navegador. | main.tsx |
 | `react-router-dom` | ^7.18.5 | dependencia | Rutas del frontend (/, /producto/:id, /carrito, /pedidos/:id, /pago/:orderId). | App.tsx, páginas |
+| `typescript` | ^7.0.2 | dependencia | Compilador de TypeScript. | tsconfig*.json |
+| `vite` | ^8.3.8 | dependencia | Servidor de desarrollo y empaquetador del frontend. | vite.config.ts, npm run dev/build |
+| `@testing-library/dom` | ^10.4.2 | desarrollo | Consultas al DOM que usa @testing-library/react. | pruebas del frontend |
+| `@testing-library/react` | ^16.3.3 | desarrollo | Renderiza componentes en las pruebas y los busca como lo haría un usuario (por etiqueta o texto). | StaffRoute.test.tsx, PaymentPage.test.tsx |
+| `@testing-library/user-event` | ^14.6.15 | desarrollo | Simula escritura y clics reales en las pruebas. | PaymentPage.test.tsx |
 | `@types/react` | ^19.3.0 | desarrollo | Tipos de React. | frontend |
 | `@types/react-dom` | ^19.3.0 | desarrollo | Tipos de React DOM. | frontend |
+| `jsdom` | ^31.2.0 | desarrollo | DOM simulado para probar componentes React sin navegador. | vitest.config.ts |
+| `vitest` | ^5.1.2 | desarrollo | Ejecuta las pruebas del frontend (npm test --workspace @univalle/frontend). | src/**/*.test.ts(x), vitest.config.ts |
 
 ## 12. Pruebas
 
@@ -779,8 +786,17 @@ Resultados de referencia de esta entrega: catalog 96/96, orders 82/82 (cobertura
 sentencias), gateway 25/25, users 20/21 (CA-05 es una falla conocida de la prueba de la Entrega 1: el token de prueba trae un
 `sub` fijo distinto del `_id` sembrado; no es un error del servicio).
 
-Frontend: `npm run build --workspace @univalle/frontend` compila con chequeo de tipos (`tsc -b`). Las pruebas con Vitest
-del frontend están **pendientes** en esta versión.
+Frontend (Vitest + Testing Library, DOM simulado con jsdom; no necesita backend):
+
+```bash
+npm test --workspace @univalle/frontend     # 29 pruebas
+npm run build --workspace @univalle/frontend   # compila con chequeo de tipos (tsc -b)
+```
+
+Cubren: Luhn, marca y vencimiento (`card.test.ts`); cliente HTTP con `fetch` simulado: Bearer, mensajes en español, 503 y
+401 → `/login` (`api-client.test.ts`); adaptador del catálogo (`http-catalog.repository.test.ts`); protección por rol STAFF
+(`StaffRoute.test.tsx`); validación del formulario de producto (`AdminCatalogPage.test.ts`); y la pasarela simulada con
+adaptadores falsos: validación, pago aprobado, pago rechazado y que la tarjeta no queda guardada (`PaymentPage.test.tsx`).
 
 Integración real: `npm run smoke` (sección 7).
 

@@ -8,6 +8,8 @@ import { recommendationsRepository } from '../modules/recommendations/adapters/m
 import { httpOrdersRepository } from '../modules/orders/adapters/http-orders.repository';
 import { OrderDetailPage, OrdersPage } from '../modules/orders/pages/OrdersPages';
 import { PaymentPage } from '../modules/payments/pages/PaymentPage';
+import { AdminCatalogPage } from '../modules/catalog/pages/AdminCatalogPage';
+import { StaffRoute } from './StaffRoute';
 import type { ApiError } from '../shared/api-client';
 import { ConfirmDialog, money, Pager } from '../shared/ui';
 import { ProductPhoto } from '../modules/catalog/ProductPhoto';
@@ -53,6 +55,7 @@ function Header() {
         <span aria-hidden="true">⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="¿Qué estás buscando?" aria-label="Buscar productos" /><button aria-label="Enviar búsqueda">↗</button>
       </form>
       <div className="header-actions">
+        {user?.role === 'STAFF' && <NavLink className="orders-link" to="/admin/catalogo">Admin</NavLink>}
         <NavLink className="orders-link" to="/pedidos">Pedidos</NavLink>
         <NavLink className="basket-link" to="/carrito" aria-label={`Carrito, ${cart.count} productos`}>
           Carrito <span key={cart.count} className={cart.count ? 'basket-count' : undefined}>{cart.count}</span>
@@ -403,7 +406,7 @@ function Layout() {
   useEffect(() => {
     if (!location.hash) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
-  return <>{location.pathname.replace(/\/+$/, '') !== '/login' && <Header />}<Routes><Route path="/login" element={<LoginPage />} /><Route path="/*" element={<ProtectedRoute><><Routes><Route path="/" element={<HomePage />} /><Route path="/buscar" element={<SearchPage />} /><Route path="/recomendados" element={<RecommendedPage />} /><Route path="/producto/:id" element={<ProductPage />} /><Route path="/carrito" element={<CartPage />} /><Route path="/pedidos" element={<OrdersPage />} /><Route path="/pedidos/:id" element={<OrderDetailPage />} /><Route path="/pago/:orderId" element={<PaymentPage />} /><Route path="/pago" element={<Navigate to="/pedidos" replace />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></></ProtectedRoute>} /></Routes></>;
+  return <>{location.pathname.replace(/\/+$/, '') !== '/login' && <Header />}<Routes><Route path="/login" element={<LoginPage />} /><Route path="/*" element={<ProtectedRoute><><Routes><Route path="/" element={<HomePage />} /><Route path="/buscar" element={<SearchPage />} /><Route path="/recomendados" element={<RecommendedPage />} /><Route path="/producto/:id" element={<ProductPage />} /><Route path="/carrito" element={<CartPage />} /><Route path="/pedidos" element={<OrdersPage />} /><Route path="/pedidos/:id" element={<OrderDetailPage />} /><Route path="/pago/:orderId" element={<PaymentPage />} /><Route path="/pago" element={<Navigate to="/pedidos" replace />} /><Route path="/admin/catalogo" element={<StaffRoute><AdminCatalogPage /></StaffRoute>} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></></ProtectedRoute>} /></Routes></>;
 }
 
 export default function App() { return <Layout />; }
