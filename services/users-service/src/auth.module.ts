@@ -1,3 +1,17 @@
+/**
+ * PROPÓSITO: Une puertos con adaptadores: UserRepository→MongoUserRepository, PasswordHasher→Bcrypt,
+ *   TokenService→JWT; registra casos de uso, controladores, seed, LoginAttempts y el límite global
+ *   ThrottlerModule (100 peticiones/min).
+ * CAPA: Frameworks (ensamblado)
+ * SE CONECTA CON: Lo importa AppModule.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones); @nestjs/core: Núcleo de NestJS: crea la aplicación y el contenedor de inyección de
+ *   dependencias; @nestjs/config: Lee variables de entorno (.env / docker-compose) y las valida al arrancar;
+ *   @nestjs/jwt: Firma (users-service) y verifica (gateway y servicios) el JWT con JWT_SECRET;
+ *   @nestjs/mongoose: Integra Mongoose con NestJS (conexión y registro de esquemas); @nestjs/throttler: Límite
+ *   de peticiones por minuto (anti fuerza bruta / abuso). En payments se usa un guard propio por compatibilidad
+ *   con Jest.
+ */
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';

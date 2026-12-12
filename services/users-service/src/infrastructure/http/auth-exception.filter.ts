@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Convierte errores de dominio en { statusCode, code, message }.
+ * CAPA: Interface Adapters
+ * SE CONECTA CON: Lo registra configure-app.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones); express: ver package.json.
+ */
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { InvalidCredentialsError, InvalidEmailDomainError } from '../../domain/errors/auth.errors';

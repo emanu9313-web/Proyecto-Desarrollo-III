@@ -1,3 +1,9 @@
+# PROPÓSITO: levanta Univalle Shop completo con un solo comando (docker compose up --build):
+#   4 bases de datos (una por microservicio), users/catalog/orders/payments, api-gateway y frontend.
+# CONEXIÓN: el navegador solo habla con frontend (3000) y api-gateway (8080); el gateway reenvía a cada
+#   servicio por la red interna de Docker. catalog, orders y payments no publican puertos al host.
+# Antes de arrancar: copia .env.example a .env y define JWT_SECRET e INTERNAL_API_KEY.
+
 services:
   users-db:
     image: mongo:7
@@ -38,13 +44,70 @@ services:
       retries: 5
       start_period: 20s
 
+  # ── Entrega 2 ─────────────────────────────────────────────────────────────────────────────
+  # Una base de datos PROPIA por microservicio (ningún servicio lee la BD de otro).
+  # Las variables compartidas (JWT_SECRET, INTERNAL_API_KEY) salen del .env de la raíz para que
+  # sean IGUALES en todos los servicios; los servicios nuevos NO publican puertos al host:
+  # solo se llega a ellos por el api-gateway (o entre ellos por la red interna de Docker).
+  catalog-db:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - catalog-db-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  orders-db:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - orders-db-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  payments-db:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - payments-db-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   catalog-service:
     build:
       context: .
       dockerfile: services/catalog-service/Dockerfile
     restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development} # en development carga el catálogo de ejemplo (seed)
+      PORT: 3002
+      MONGO_URI: mongodb://catalog-db:27017/univalle_catalog
+      JWT_SECRET: ${JWT_SECRET:?Copia .env.example a .env y define JWT_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Copia .env.example a .env y define INTERNAL_API_KEY}
+      UPLOADS_DIR: /app/uploads
+      UPLOADS_PUBLIC_PATH: /api/catalog/uploads
+      MAX_IMAGE_MB: ${MAX_IMAGE_MB:-2}
+      SEED_ASSETS_DIR: /app/services/catalog-service/seed-assets
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+    volumes:
+      - catalog-uploads:/app/uploads # las imágenes subidas sobreviven a reinicios
+    depends_on:
+      catalog-db:
+        condition: service_healthy
     expose:
-      - "3002"
+      - "3002" # NO se publica al host
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 15s
@@ -57,10 +120,55 @@ services:
       context: .
       dockerfile: services/orders-service/Dockerfile
     restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3003
+      MONGO_URI: mongodb://orders-db:27017/univalle_orders
+      JWT_SECRET: ${JWT_SECRET:?Copia .env.example a .env y define JWT_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Copia .env.example a .env y define INTERNAL_API_KEY}
+      # CONEXIÓN: orders → catalog por la red interna (/internal/products/*, cabecera X-Internal-Key).
+      CATALOG_SERVICE_URL: http://catalog-service:3002
+      CATALOG_TIMEOUT_MS: ${CATALOG_TIMEOUT_MS:-3000}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+    depends_on:
+      orders-db:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
     expose:
-      - "3003"
+      - "3003" # NO se publica al host
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  payments-service:
+    build:
+      context: .
+      dockerfile: services/payments-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3004
+      MONGO_URI: mongodb://payments-db:27017/univalle_payments
+      JWT_SECRET: ${JWT_SECRET:?Copia .env.example a .env y define JWT_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Copia .env.example a .env y define INTERNAL_API_KEY}
+      # CONEXIÓN: payments → orders por la red interna (/internal/orders/*, cabecera X-Internal-Key).
+      ORDERS_SERVICE_URL: http://orders-service:3003
+      ORDERS_TIMEOUT_MS: ${ORDERS_TIMEOUT_MS:-3000}
+      SIMULATED_LATENCY_MS: ${SIMULATED_LATENCY_MS:-800}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+    depends_on:
+      payments-db:
+        condition: service_healthy
+      orders-service:
+        condition: service_healthy
+    expose:
+      - "3004" # NO se publica al host
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3004/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -75,10 +183,19 @@ services:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 8080
       AUTH_SERVICE_URL: http://users-service:3001
+      CATALOG_SERVICE_URL: http://catalog-service:3002
+      ORDERS_SERVICE_URL: http://orders-service:3003
+      PAYMENTS_SERVICE_URL: http://payments-service:3004
       JWT_SECRET: ${JWT_SECRET:?Copia .env.example a .env y define JWT_SECRET}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
     depends_on:
       users-service:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      orders-service:
+        condition: service_healthy
+      payments-service:
         condition: service_healthy
     ports:
       - "8080:8080"
@@ -104,3 +221,7 @@ services:
 
 volumes:
   users-db-data:
+  catalog-db-data:
+  orders-db-data:
+  payments-db-data:
+  catalog-uploads:

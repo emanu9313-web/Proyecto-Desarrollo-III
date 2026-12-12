@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480" role="img" aria-label="Lapiceros Univalle">
+  <rect width="480" height="480" fill="#ffffff"/>
+  <rect x="150" y="120" width="26" height="190" rx="13" fill="#0a0a0a"/><rect x="227" y="120" width="26" height="190" rx="13" fill="#d90429"/><rect x="304" y="120" width="26" height="190" rx="13" fill="#0a0a0a"/>
+  <circle cx="240" cy="215" r="34" fill="#d90429"/>
+  <text x="240" y="228" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#ffffff">U</text>
+  <text x="240" y="395" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#0a0a0a">Lapiceros</text>
+  <text x="240" y="432" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" letter-spacing="4" fill="#d90429">UNIVALLE SHOP</text>
+</svg>

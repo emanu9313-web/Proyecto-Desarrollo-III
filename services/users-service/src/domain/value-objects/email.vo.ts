@@ -1,3 +1,9 @@
+/**
+ * PROPÓSITO: Correo validado: solo @correounivalle.edu.co (por eso @gmail.com da 400).
+ * CAPA: Domain (Value Objects)
+ * SE CONECTA CON: Lo usa LoginUseCase.
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { InvalidEmailDomainError } from '../errors/auth.errors';
 
 const INSTITUTIONAL_EMAIL = /^[a-z0-9._%+-]+@correounivalle\.edu\.co$/;

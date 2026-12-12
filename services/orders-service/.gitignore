@@ -1,0 +1,4 @@
+# Variables locales del servicio (copiar desde .env.example)
+.env
+dist/
+coverage/

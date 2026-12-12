@@ -1,3 +1,9 @@
+/**
+ * PROPÓSITO: Usuario con rol STUDENT/TEACHER/STAFF y estado activo.
+ * CAPA: Domain (Entities)
+ * SE CONECTA CON: Lo usan los casos de uso y el repositorio.
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { Email } from '../value-objects/email.vo';
 
 export type UserRole = 'STUDENT' | 'TEACHER' | 'STAFF';
