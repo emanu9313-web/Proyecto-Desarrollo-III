@@ -1,3 +1,11 @@
+/**
+ * PROPÓSITO: Implementa UserRepository con Mongoose.
+ * CAPA: Frameworks & Drivers
+ * SE CONECTA CON: Usa user.schema.ts; inyectado por AuthModule.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones); @nestjs/mongoose: Integra Mongoose con NestJS (conexión y registro de esquemas); mongoose:
+ *   ODM de MongoDB: esquemas, índices (únicos, parciales) y consultas.
+ */
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';

@@ -1,3 +1,11 @@
+/**
+ * PROPÓSITO: Configuración HTTP común (helmet, CORS, ValidationPipe, filtro de errores); se reutiliza en los
+ *   E2E.
+ * CAPA: Frameworks
+ * SE CONECTA CON: La usan main.ts y test/*.e2e-spec.ts.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones); helmet: Cabeceras HTTP de seguridad.
+ */
 import { BadRequestException, INestApplication, ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import { AuthExceptionFilter } from './infrastructure/http/auth-exception.filter';

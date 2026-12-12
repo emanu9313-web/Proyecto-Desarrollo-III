@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Inicia sesión: valida dominio institucional, verifica la contraseña y emite el JWT { accessToken,
+ *   expiresIn, user }.
+ * CAPA: Application (Use Cases)
+ * SE CONECTA CON: Usa UserRepository, PasswordHasher, TokenService. Lo invoca AuthController.
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { InvalidCredentialsError } from '../../domain/errors/auth.errors';
 import { toPublicUser } from '../../domain/entities/user.entity';
 import { Email } from '../../domain/value-objects/email.vo';

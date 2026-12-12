@@ -1,3 +1,6 @@
+# PROPÓSITO: imagen del api-gateway (puerta de entrada /api/* en el puerto 8080). Etapa build: npm ci del
+# workspace y compilación; etapa runtime: solo node_modules + dist, usuario node.
+# CAPA: infraestructura (despliegue). SE CONECTA CON: docker-compose.yml (servicio api-gateway).
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

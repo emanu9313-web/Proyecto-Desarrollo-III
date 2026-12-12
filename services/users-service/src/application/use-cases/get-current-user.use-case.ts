@@ -1,3 +1,9 @@
+/**
+ * PROPÓSITO: Devuelve el usuario del token (GET /auth/me).
+ * CAPA: Application (Use Cases)
+ * SE CONECTA CON: Usa UserRepository. Lo invoca AuthController.
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { InvalidCredentialsError } from '../../domain/errors/auth.errors';
 import { toPublicUser } from '../../domain/entities/user.entity';
 import { USER_REPOSITORY, UserRepository } from '../ports/auth.ports';

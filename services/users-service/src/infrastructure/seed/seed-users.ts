@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Crea los usuarios de ejemplo en desarrollo (ana.gomez, carlos.ruiz, marta.diaz).
+ * CAPA: Frameworks & Drivers
+ * SE CONECTA CON: Se ejecuta al arrancar; usa el hasher y el repositorio.
+ * LIBRERÍAS: @nestjs/common: Decoradores y utilidades de NestJS (Controller, Injectable, Guards, Pipes,
+ *   excepciones).
+ */
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Email } from '../../domain/value-objects/email.vo';
 import { User, UserRole } from '../../domain/entities/user.entity';

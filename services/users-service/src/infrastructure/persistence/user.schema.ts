@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Esquema Mongo de usuarios (email único).
+ * CAPA: Frameworks & Drivers
+ * SE CONECTA CON: Lo usa mongo-user.repository.
+ * LIBRERÍAS: @nestjs/mongoose: Integra Mongoose con NestJS (conexión y registro de esquemas); mongoose: ODM de
+ *   MongoDB: esquemas, índices (únicos, parciales) y consultas.
+ */
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 

@@ -1,3 +1,10 @@
+/**
+ * PROPÓSITO: Productos de ejemplo de la Entrega 1. Sigue alimentando a búsqueda y recomendados (módulos que
+ *   siguen en mock).
+ * CAPA: Adaptador (mock)
+ * SE CONECTA CON: Lo usan mock-search y mock-recommendations.
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { CatalogRepository, Product } from '../ports/catalog.repository';
 
 const products: Product[] = [

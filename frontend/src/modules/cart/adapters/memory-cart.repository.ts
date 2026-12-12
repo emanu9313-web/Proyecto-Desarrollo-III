@@ -1,3 +1,9 @@
+/**
+ * PROPÓSITO: Carrito en memoria de la Entrega 1. Ya no lo usa la UI (reemplazado por http-cart.repository).
+ * CAPA: Adaptador (mock)
+ * SE CONECTA CON: Implementa CartRepository (puerto).
+ * LIBRERÍAS: ninguna (TypeScript puro).
+ */
 import { Product } from '../../catalog/ports/catalog.repository';
 import { CartLine, CartRepository } from '../ports/cart.repository';
 
