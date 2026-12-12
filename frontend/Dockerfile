@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 COPY services/users-service/package.json services/users-service/package.json
 COPY services/catalog-service/package.json services/catalog-service/package.json
 COPY services/orders-service/package.json services/orders-service/package.json
+COPY services/payments-service/package.json services/payments-service/package.json
 COPY services/api-gateway/package.json services/api-gateway/package.json
 COPY frontend/package.json frontend/package.json
 RUN npm ci --workspace @univalle/frontend

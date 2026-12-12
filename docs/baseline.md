@@ -309,3 +309,13 @@ Regla 12 de la guía: **nombres y convenciones** → manda el repositorio; **com
 3. **Base para la Fase 12:** crear el tag `v0.1.0` en `b90cd67` o usar el commit directamente (R3).
 4. **Claves de Jira** (`UVS-xx`) para los commits y PR.
 5. **Quién instala Docker Desktop** y cuándo (R1).
+
+## Desviaciones registradas durante la implementación (Entrega 2)
+
+| Tema | Lo que pide la guía | Lo implementado | Motivo |
+|---|---|---|---|
+| Límite de pagos | `@nestjs/throttler` | `PaymentRateLimitGuard` propio (10 POST/min por IP) en payments-service | Jest no carga `@nestjs/throttler` con NestJS 12 (mismo problema que en catalog/orders). |
+| Variables en Compose | `env_file: ./services/<svc>/.env` | `environment:` con `JWT_SECRET` e `INTERNAL_API_KEY` tomados del `.env` de la raíz | Un solo lugar para los secretos compartidos (deben ser iguales en todos) y `docker compose up` no falla si falta el `.env` de un servicio. |
+| Build en Compose | `build: ./services/<svc>` | `context: .` + `dockerfile: services/<svc>/Dockerfile` | Es un monorepo con npm workspaces: el build necesita el `package-lock.json` de la raíz (mismo patrón de la Entrega 1). |
+| Smoke test | `curl` + `jq` | `curl` + `node` | `jq` no viene en Windows/Git Bash; `node` ya es requisito del proyecto. |
+| Docker | Validar con `docker compose up --build` | Validado de forma estática (YAML, 10 servicios, dependencias) y con el smoke test contra los servicios en local | Docker no está instalado en el equipo de desarrollo (riesgo R1). Falta correrlo con Docker en otro equipo. |
